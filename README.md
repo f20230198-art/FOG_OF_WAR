@@ -201,8 +201,8 @@ The PRD also plans Test B (6 to 10 developers answer about 20 questions each, an
 
 ## Team 7DS
 
-- **Srivathsa H Honyal (Vathsa)**
-- **Nishvan**
+- **Srivathsa H Honyal (Vathsa)**: backend (the Python core, learner, tagger, explainer, plugin, MCP server)
+- **Nishvan**: frontend (the web app) and the pitch
 
 Built with Claude Code. Every line Claude wrote carries its co-author trailer, which is why this repo shows up as fog on its own map.
 
