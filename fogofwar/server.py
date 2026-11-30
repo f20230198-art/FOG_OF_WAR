@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import explainer, replay, store
+from . import explainer, questions, replay, store
 from .graph import FOG_THRESHOLD, debt_stats, is_fogged, is_understood, source_hash
 
 WEB_DIR = Path(os.environ.get("FOG_WEB_DIR", Path(__file__).resolve().parent.parent / "web" / "out"))
@@ -46,6 +46,17 @@ class _Cache:
 
 class TileRef(BaseModel):
     id: str
+
+
+class AnswerRequest(BaseModel):
+    id: str
+    qid: str
+    choice: int
+
+
+class ClearRequest(BaseModel):
+    id: str
+    answers: dict[str, int]
 
 
 class ExplainRequest(BaseModel):
@@ -266,6 +277,49 @@ def create_app(repo: Path) -> FastAPI:
             raise HTTPException(502, str(e))
         store.write_json(path, data)
         return data
+
+    def check_for(id: str):
+        g = graph()
+        idx = index(g)
+        f = idx["fn"].get(id)
+        if f is None:
+            raise HTTPException(404, "No such tile")
+        return g, f, questions.make_check(f, idx, latest_trace())
+
+    @app.get("/api/check")
+    def get_check(id: str):
+        _, _, chk = check_for(id)
+        return {**{k: chk[k] for k in ("available", "reason", "trace")},
+                "predict": questions.public(chk["predict"]),
+                "questions": [questions.public(q) for q in chk["questions"]]}
+
+    @app.post("/api/answer")
+    def post_answer(body: AnswerRequest):
+        _, f, chk = check_for(body.id)
+        res = questions.grade(chk, body.qid, body.choice)
+        if res is None:
+            raise HTTPException(404, "Unknown question (the code or the recorded run changed). Reload the check.")
+        store.append_jsonl(store.answers_path(repo), {
+            "t": int(time.time()), "fn": f["id"], "qid": body.qid, "kind": res["kind"],
+            "predict": res["predict"], "correct": res["correct"], "trace": chk["trace"],
+            "source_hash": source_hash(f),
+        })
+        return res
+
+    @app.post("/api/clear")
+    def post_clear(body: ClearRequest):
+        g, f, chk = check_for(body.id)
+        if not chk["available"]:
+            raise HTTPException(400, chk["reason"])
+        results = [questions.grade(chk, q["qid"], body.answers.get(q["qid"], -1)) for q in chk["questions"]]
+        if not all(r and r["correct"] for r in results):
+            return {"cleared": False, "stats": debt_stats(g, understood())}
+        with lock:
+            state = store.load_state(repo)
+            state["understood"][f["id"]] = {"at": int(time.time()), "source_hash": source_hash(f), "via": "check",
+                                            "trace": chk["trace"]}
+            store.save_state(repo, state)
+        return {"cleared": True, "stats": debt_stats(g, state["understood"])}
 
     @app.get("/api/commit")
     def get_commit(sha: str):

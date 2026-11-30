@@ -67,6 +67,16 @@ def ensure_gitignored(repo: Path) -> bool:
     return True
 
 
+def answers_path(repo: Path) -> Path:
+    return fog_dir(repo) / "answers.jsonl"
+
+
+def append_jsonl(path: Path, row: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
 def load_state(repo: Path) -> dict:
     state = read_json(state_path(repo), default=None) or {}
     state.setdefault("understood", {})
