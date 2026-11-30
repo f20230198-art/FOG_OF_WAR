@@ -15,6 +15,8 @@ type Props = {
   onNavigate: (id: string) => void;
   onMarkUnderstood: () => void;
   onRestoreFog: () => void;
+  onReplay: (call?: number) => void;
+  activeLine: number | null;
 };
 
 export const PANEL_WIDTH = 580;
@@ -72,7 +74,7 @@ function Byline({ d }: { d: TileDetail }) {
   );
 }
 
-export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNavigate, onMarkUnderstood, onRestoreFog }: Props) {
+export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNavigate, onMarkUnderstood, onRestoreFog, onReplay, activeLine }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -126,7 +128,7 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
           <div className="journal-scroll flex-1 overflow-y-auto px-7 pb-8">
             {d.doc && <p className="mt-5 text-[14px] leading-relaxed text-paper/80">{d.doc}</p>}
             <div className="mt-5">
-              <CodeBlock source={d.source} startLine={d.start} blame={d.blame} commits={d.commits} />
+              <CodeBlock source={d.source} startLine={d.start} blame={d.blame} commits={d.commits} activeLine={activeLine} />
               <p className="mt-2 flex items-center gap-2 text-[11.5px] text-dim">
                 <span className="inline-block h-3 w-[3px] bg-fog/60" /> AI-written line · hover the bar for its commit
               </p>
@@ -141,11 +143,28 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
               <p className="text-[13px] text-dim">Not called in the latest recorded run.</p>
             ) : (
               <div className="space-y-2">
-                <p className="text-[12.5px] text-fog">
-                  Ran {d.trace.calls} time{d.trace.calls === 1 ? "" : "s"}. First {d.trace.samples.length}, with the real values:
-                </p>
+                <div className="flex items-center justify-between gap-4">
+                  <p className="text-[12.5px] text-fog">
+                    Ran {d.trace.calls} time{d.trace.calls === 1 ? "" : "s"}. First {d.trace.samples.length}, with the real values:
+                  </p>
+                  <button
+                    onClick={() => onReplay()}
+                    className="flex shrink-0 items-center gap-2 border border-amber/60 px-3 py-1.5 text-[12.5px] text-amber hover:bg-amber hover:text-ink"
+                  >
+                    <svg width="9" height="10" viewBox="0 0 9 10" aria-hidden>
+                      <path d="M1 0.5v9l7.5-4.5z" fill="currentColor" />
+                    </svg>
+                    Replay the run
+                  </button>
+                </div>
                 {d.trace.samples.map((s) => (
-                  <div key={s.event} className="border border-line bg-ink px-3 py-2 font-mono text-[12px] leading-relaxed">
+                  <div key={s.event} className="group relative border border-line bg-ink px-3 py-2 font-mono text-[12px] leading-relaxed">
+                    <button
+                      onClick={() => onReplay(s.event)}
+                      className="absolute right-2 top-2 font-sans text-[11.5px] text-dim opacity-0 hover:text-amber group-hover:opacity-100"
+                    >
+                      replay this call
+                    </button>
                     <div className="break-all text-paper">
                       {d.name}(
                       {Object.entries(s.args).map(([k, v], i) => (

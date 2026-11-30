@@ -58,3 +58,12 @@ body {
 [data-zoom="far"] .file-label {
   opacity: 0;
 }
+
+/* React Flow credit, in the map's palette */
+.react-flow__attribution {
+  background: transparent !important;
+  font-size: 10px;
+}
+.react-flow__attribution a {
+  color: #5d6876 !important;
+}

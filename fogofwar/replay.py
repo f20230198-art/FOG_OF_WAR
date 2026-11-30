@@ -58,7 +58,14 @@ def build_replay(trace: dict, call_idx: int) -> dict:
     end = exit_index(events).get(call_idx)
     truncated = end is None
     stop = end if end is not None else len(events) - 1
-    sub = [e for e in events[call_idx: stop + 1] if e.get("thread") == thread]
+    def thread_of(e: dict):
+        # exit events in older traces carry no thread name: use their call's
+        if "thread" in e or e["kind"] == "call":
+            return e.get("thread")
+        c = e.get("call")
+        return events[c].get("thread") if isinstance(c, int) and 0 <= c < len(events) else None
+
+    sub = [e for e in events[call_idx: stop + 1] if thread_of(e) == thread]
     if len(sub) > MAX_STEPS:
         sub = sub[:MAX_STEPS]
         truncated = True

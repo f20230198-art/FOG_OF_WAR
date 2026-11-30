@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ThemedToken } from "shiki/core";
 import { tokenize } from "@/lib/highlight";
 import type { Commit } from "@/lib/types";
@@ -11,10 +11,17 @@ type Props = {
   /** [first, last, sha] runs from git blame */
   blame: [number, number, string][];
   commits: Record<string, Commit>;
+  /** line currently executing in a replay */
+  activeLine?: number | null;
 };
 
-export function CodeBlock({ source, startLine, blame, commits }: Props) {
+export function CodeBlock({ source, startLine, blame, commits, activeLine }: Props) {
   const [tokens, setTokens] = useState<ThemedToken[][] | null>(null);
+  const activeRef = useRef<HTMLTableRowElement>(null);
+
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [activeLine]);
 
   useEffect(() => {
     let live = true;
@@ -46,8 +53,14 @@ export function CodeBlock({ source, startLine, blame, commits }: Props) {
             const n = startLine + i;
             const c = lineCommit.get(n);
             const ai = c?.ai ?? false;
+            const active = activeLine === n;
             return (
-              <tr key={n} className="code-line">
+              <tr
+                key={n}
+                ref={active ? activeRef : undefined}
+                className="code-line"
+                style={active ? { background: "rgba(242,184,75,0.12)", boxShadow: "inset 2px 0 0 #F2B84B" } : undefined}
+              >
                 <td
                   className="w-[3px] p-0"
                   style={{ background: ai ? "rgba(138,151,168,0.55)" : "transparent" }}

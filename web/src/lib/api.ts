@@ -1,4 +1,4 @@
-import type { MapData, Stats, TileDetail } from "./types";
+import type { MapData, Replay, Stats, TileDetail } from "./types";
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -33,3 +33,8 @@ export const restoreFog = (id: string) =>
   fetch(`/api/understood?id=${encodeURIComponent(id)}`, { method: "DELETE" }).then((r) =>
     json<{ stats: Stats }>(r),
   );
+
+export const fetchReplay = (id: string, call?: number) =>
+  fetch(`/api/replay?id=${encodeURIComponent(id)}${call !== undefined ? `&call=${call}` : ""}`, {
+    cache: "no-store",
+  }).then((r) => json<Replay>(r));

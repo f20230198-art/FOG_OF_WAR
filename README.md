@@ -26,6 +26,8 @@ fog open <path-to-repo>                     # http://localhost:4242
 
 `fog trace` runs the command with the same Python interpreter as `fog`, so the project's dependencies must be installed in that environment.
 
+In the map, click a tile, then **Replay the run** under "Recorded calls": a dot travels through the functions that call actually ran, in recorded order, carrying the real arguments and return values. Space plays or pauses, the arrow keys step, and you can drag the timeline to scrub. Deep link: `http://localhost:4242/?tile=<function id>&replay=1`.
+
 AI-written lines are detected from commit trailers (`Co-Authored-By:` naming Claude, Cursor, Codex, Copilot or Devin) and from known agent bot accounts.
 
 ## Web app development

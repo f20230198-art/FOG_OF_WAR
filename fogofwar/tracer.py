@@ -163,6 +163,8 @@ class Recorder:
             return self._local
         kind = self._exit_kind(frame, exc)
         ev = {"i": len(self.events), "kind": kind, "fn": fn, "call": idx, "depth": len(stack), "t": self._now()}
+        if threading.get_ident() != self._main_thread:
+            ev["thread"] = threading.current_thread().name
         if kind == "raise" and exc is not None:
             etype, evalue, _ = exc
             ev["value"] = truncate(f"{etype.__name__}: {self._safe_repr(evalue)}")

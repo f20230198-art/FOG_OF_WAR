@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FogMap, type FogMapHandle } from "@/components/FogMap";
 import { PANEL_WIDTH, TilePanel } from "@/components/TilePanel";
+import { ReplayStage } from "@/components/Replay";
 import { Legend, RecentChanges, TopBar } from "@/components/Chrome";
 import { fetchCommitTiles, fetchMap, fetchTile, markUnderstood, restoreFog } from "@/lib/api";
 import { layoutMap } from "@/lib/hexLayout";
@@ -19,6 +20,8 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [highlight, setHighlight] = useState<Set<string>>(new Set());
+  const [replay, setReplay] = useState<{ id: string; call?: number } | null>(null);
+  const [replayLine, setReplayLine] = useState<{ fn: string; line: number | null } | null>(null);
   const mapRef = useRef<FogMapHandle>(null);
 
   useEffect(() => {
@@ -31,11 +34,15 @@ export default function Home() {
       .catch((e: Error) => setLoadError(e.message));
   }, []);
 
-  // Deep link: /?tile=<id> opens that tile.
+  // Deep links: /?tile=<id> opens that tile; add &replay=1 to start its replay.
   useEffect(() => {
     if (!map) return;
-    const id = new URLSearchParams(window.location.search).get("tile");
-    if (id && map.tiles.some((t) => t.id === id)) select(id);
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get("tile");
+    if (id && map.tiles.some((t) => t.id === id)) {
+      select(id);
+      if (q.get("replay")) setReplay({ id });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map]);
 
@@ -53,7 +60,13 @@ export default function Home() {
     mapRef.current?.focus(id, PANEL_WIDTH);
   }, []);
 
-  const close = useCallback(() => setSelected(null), []);
+  // Esc / close: the replay first, then the panel.
+  const close = useCallback(() => {
+    if (replay) setReplay(null);
+    else setSelected(null);
+  }, [replay]);
+
+  const onReplayStep = useCallback((s: { fn: string; line: number | null } | null) => setReplayLine(s), []);
 
   const onMarkUnderstood = useCallback(async () => {
     if (!detail) return;
@@ -151,7 +164,21 @@ export default function Home() {
           onNavigate={select}
           onMarkUnderstood={onMarkUnderstood}
           onRestoreFog={onRestoreFog}
+          onReplay={(call) => detail && setReplay({ id: detail.id, call })}
+          activeLine={replay && replayLine && detail && replayLine.fn === detail.id ? replayLine.line : null}
         />
+
+        {replay && open && (
+          <ReplayStage
+            tileId={replay.id}
+            call={replay.call}
+            rightInset={PANEL_WIDTH}
+            onClose={() => setReplay(null)}
+            onPickCall={(call) => setReplay({ id: replay.id, call })}
+            onStep={onReplayStep}
+            onOpenTile={select}
+          />
+        )}
       </main>
     </div>
   );

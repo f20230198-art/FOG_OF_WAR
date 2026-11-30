@@ -111,3 +111,46 @@ export type TileDetail = {
   callees: NodeRef[];
   trace: { id: string; calls: number; samples: CallSample[]; command: string[] } | null;
 };
+
+export type ReplayStep = {
+  i: number;
+  kind: "call" | "return" | "yield" | "raise";
+  fn: string;
+  from: string | null;
+  to: string | null;
+  args?: Record<string, string>;
+  value?: string | null;
+  depth: number;
+  t: number;
+  root_line: number | null;
+};
+
+export type ReplayNode = {
+  id: string;
+  depth: number;
+  name: string;
+  file: string;
+  line: number | null;
+  on_map: boolean;
+  fogged: boolean;
+};
+
+export type ReplayCall = {
+  event: number;
+  args: Record<string, string>;
+  events: number;
+  complete: boolean;
+  exit: "return" | "yield" | "raise" | null;
+  value: string | null;
+};
+
+export type Replay = {
+  trace: { id: string; command: string[]; started_at: string };
+  calls: ReplayCall[];
+  root: { event: number; fn: string; args: Record<string, string>; exit: string | null; value: string | null };
+  entry: string | null;
+  truncated: boolean;
+  nodes: ReplayNode[];
+  edges: { from: string; to: string; count: number }[];
+  steps: ReplayStep[];
+};

@@ -46,3 +46,20 @@ def test_replay_caps_steps(tmp_path):
     assert r["entry"] is None and r["nodes"][0] == {"id": "app.py::main", "depth": 0}
     assert len(r["steps"]) <= MAX_STEPS
     assert r["steps"][-1]["kind"] == "return" and r["steps"][-1]["to"] is None
+
+
+def test_replay_in_worker_thread():
+    # exit events without a thread name (older traces) follow their call's thread
+    ev = [
+        {"i": 0, "kind": "call", "fn": "a.py::main", "depth": 0, "t": 0, "args": {}},
+        {"i": 1, "kind": "call", "fn": "a.py::handler", "depth": 0, "t": 1, "args": {}, "thread": "worker"},
+        {"i": 2, "kind": "call", "fn": "a.py::helper", "depth": 1, "t": 2, "args": {}, "parent": 1, "thread": "worker"},
+        {"i": 3, "kind": "return", "fn": "a.py::main", "call": 0, "depth": 0, "t": 2.5, "value": "None"},
+        {"i": 4, "kind": "return", "fn": "a.py::helper", "call": 2, "depth": 1, "t": 3, "value": "7"},
+        {"i": 5, "kind": "return", "fn": "a.py::handler", "call": 1, "depth": 0, "t": 4, "value": "8", "thread": "worker"},
+    ]
+    r = build_replay({"events": ev}, 1)
+    assert [(s["kind"], s["fn"]) for s in r["steps"]] == [
+        ("call", "a.py::handler"), ("call", "a.py::helper"), ("return", "a.py::helper"), ("return", "a.py::handler"),
+    ]
+    assert r["steps"][2]["to"] == "a.py::handler" and r["root"]["value"] == "8"
