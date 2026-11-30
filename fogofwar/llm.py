@@ -22,6 +22,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.request
 
@@ -30,12 +31,22 @@ ANTHROPIC_MODEL = os.environ.get("FOG_MODEL", "claude-opus-5-5")
 FAST_ANTHROPIC_MODEL = os.environ.get("FOG_FAST_MODEL", "claude-haiku-5-5")
 FAST_CLAUDE_MODEL = os.environ.get("FOG_FAST_CLAUDE_MODEL", "haiku")
 GEMINI_MODEL = os.environ.get("FOG_GEMINI_MODEL", "gemini-2.5-flash")
+# Tried when GEMINI_MODEL stays overloaded (503) or rate limited (429) after the retries. Empty disables it.
+GEMINI_FALLBACK_MODEL = os.environ.get("FOG_GEMINI_FALLBACK_MODEL", "gemini-2.5-flash-lite")
 EFFORT = os.environ.get("FOG_EFFORT", "high")
 CLAUDE_TIMEOUT = int(os.environ.get("FOG_CLAUDE_TIMEOUT", "600"))
 
 
 class BackendError(Exception):
     """This backend could not produce an answer; try the next one."""
+
+
+class GeminiHTTPError(BackendError):
+    """An HTTP error status from the Gemini API, kept so the caller can decide on a fallback model."""
+
+    def __init__(self, code: int, message: str):
+        super().__init__(message)
+        self.code = code
 
 
 class Backend:
@@ -159,31 +170,111 @@ class Gemini(Backend):
     def available(self) -> bool:
         return bool(self.key())
 
+    ATTEMPTS = 2  # Gemini occasionally returns unparseable JSON; one retry fixes most of those
+    # Overload (503), rate limit (429) and other transient server errors are retried after these waits.
+    RETRY_STATUS = {429, 500, 502, 503, 504}
+    RETRY_DELAYS = (2.0, 5.0, 10.0)
+    MAX_RETRY_AFTER = 30.0
+
+    def _post_once(self, body: dict, model: str) -> dict:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
+                                     headers={"content-type": "application/json", "x-goog-api-key": self.key() or ""})
+        with urllib.request.urlopen(req, timeout=300) as r:
+            return json.loads(r.read().decode("utf-8"))
+
+    def _post_model(self, body: dict, model: str) -> dict:
+        """One model, retrying transient server errors with backoff (Retry-After wins when Google sends one)."""
+        for attempt in range(len(self.RETRY_DELAYS) + 1):
+            try:
+                return self._post_once(body, model)
+            except urllib.error.HTTPError as e:
+                detail = e.read().decode("utf-8", "replace")[:300]
+                if e.code not in self.RETRY_STATUS or attempt == len(self.RETRY_DELAYS):
+                    raise GeminiHTTPError(e.code, f"Gemini API error {e.code} ({model}): {detail}") from e
+                wait = self.RETRY_DELAYS[attempt]
+                try:
+                    wait = min(float(e.headers.get("Retry-After") or wait), self.MAX_RETRY_AFTER)
+                except (TypeError, ValueError):
+                    pass
+                time.sleep(wait)
+            except urllib.error.URLError as e:
+                raise BackendError(f"Could not reach the Gemini API: {e.reason}") from e
+        raise AssertionError("unreachable")
+
+    def _post(self, body: dict) -> dict:
+        """POST to GEMINI_MODEL; if it stays overloaded or rate limited, try GEMINI_FALLBACK_MODEL once.
+        The model that answered is kept in self.model_used for the usage record."""
+        self.model_used = GEMINI_MODEL
+        try:
+            return self._post_model(body, GEMINI_MODEL)
+        except GeminiHTTPError as e:
+            if e.code not in (429, 503) or not GEMINI_FALLBACK_MODEL or GEMINI_FALLBACK_MODEL == GEMINI_MODEL:
+                raise
+            first = str(e)
+        try:
+            out = self._post_model(body, GEMINI_FALLBACK_MODEL)
+        except BackendError as e2:
+            raise BackendError(f"{first} | fallback: {e2}") from e2
+        self.model_used = GEMINI_FALLBACK_MODEL
+        return out
+
     def generate(self, system: str, prompt: str, schema: dict, fast: bool = False) -> tuple[dict, dict]:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": prompt + "\n\nReturn only JSON matching this JSON Schema:\n"
                                                      + json.dumps(schema)}]}],
-            "generationConfig": {"responseMimeType": "application/json"},
+            # responseJsonSchema makes Gemini decode against the schema itself, not just "some JSON"
+            "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": schema},
         }
-        req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
-                                     headers={"content-type": "application/json", "x-goog-api-key": self.key() or ""})
-        try:
-            with urllib.request.urlopen(req, timeout=300) as r:
-                out = json.loads(r.read().decode("utf-8"))
-        except urllib.error.HTTPError as e:
-            raise BackendError(f"Gemini API error {e.code}: {e.read().decode('utf-8', 'replace')[:300]}") from e
-        except urllib.error.URLError as e:
-            raise BackendError(f"Could not reach the Gemini API: {e.reason}") from e
-        try:
-            text = "".join(p.get("text", "") for p in out["candidates"][0]["content"]["parts"])
-            data = json.loads(text)
-        except (KeyError, IndexError, json.JSONDecodeError) as e:
-            raise BackendError("Gemini answered without the requested JSON.") from e
-        meta = out.get("usageMetadata", {})
-        return data, {"input_tokens": int(meta.get("promptTokenCount", 0)),
-                      "output_tokens": int(meta.get("candidatesTokenCount", 0)), "model": GEMINI_MODEL}
+        tokens_in = tokens_out = 0
+        problem = "no answer"
+        for attempt in range(self.ATTEMPTS):
+            try:
+                out = self._post(body)
+            except BackendError as e:
+                if "responseJsonSchema" in body["generationConfig"] and "error 400" in str(e):
+                    # this model or API version rejects the schema: fall back to the prompt-only request
+                    body["generationConfig"].pop("responseJsonSchema")
+                    out = self._post(body)
+                else:
+                    raise
+            meta = out.get("usageMetadata", {})
+            tokens_in += int(meta.get("promptTokenCount", 0))
+            tokens_out += int(meta.get("candidatesTokenCount", 0))
+            data, problem = parse_gemini_json(out)
+            if data is not None:
+                return data, {"input_tokens": tokens_in, "output_tokens": tokens_out,
+                              "model": getattr(self, "model_used", GEMINI_MODEL)}
+        raise BackendError(f"Gemini answered without the requested JSON ({problem}), twice.")
+
+
+def parse_gemini_json(out: dict) -> tuple[dict | None, str]:
+    """The JSON object in a Gemini response, or None and the reason it is not there."""
+    try:
+        cand = out["candidates"][0]
+    except (KeyError, IndexError, TypeError):
+        block = (out.get("promptFeedback") or {}).get("blockReason")
+        return None, f"blocked: {block}" if block else "no candidates"
+    finish = cand.get("finishReason")
+    text = "".join(p.get("text", "") for p in (cand.get("content") or {}).get("parts", [])
+                   if not p.get("thought")).strip()
+    if not text:
+        return None, f"empty answer, finishReason {finish}"
+    if text.startswith("```"):  # ```json ... ``` despite the JSON mime type
+        text = text.split("\n", 1)[1] if "\n" in text else ""
+        text = text.rsplit("```", 1)[0].strip()
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        try:  # prose around the object: take the outermost {...}
+            data = json.loads(text[text.index("{"):text.rindex("}") + 1])
+        except ValueError:
+            cut = " (cut off: MAX_TOKENS)" if finish == "MAX_TOKENS" else ""
+            return None, f"not valid JSON{cut}"
+    if not isinstance(data, dict):
+        return None, "JSON is not an object"
+    return data, ""
 
 
 ALL: list[Backend] = [ClaudeCode(), AnthropicAPI(), Gemini()]

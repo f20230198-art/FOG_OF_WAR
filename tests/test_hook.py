@@ -1,6 +1,8 @@
 import json
+import os
 import subprocess
 import sys
+from pathlib import Path
 
 from fogofwar import edits, hook, store
 from fogofwar.graph import build_graph
@@ -69,9 +71,29 @@ def test_rebuild_runs_once_per_burst_and_releases_the_lock(tmp_path):
     assert any(f["name"] == "added" for f in g["functions"])
     assert not (store.fog_dir(repo) / "rebuild.lock").exists()
     assert not (store.fog_dir(repo) / "rebuild.dirty").exists()
-    # someone else holds a fresh lock: this run leaves it to them
-    (store.fog_dir(repo) / "rebuild.lock").write_text("123")
+    # a running rebuild holds a fresh lock: this run leaves it to them
+    (store.fog_dir(repo) / "rebuild.lock").write_text(str(os.getpid()))
     assert not hook.rebuild(repo)
+    # an empty lock is still being written: also left alone
+    (store.fog_dir(repo) / "rebuild.lock").write_text("")
+    assert not hook.rebuild(repo)
+
+
+def test_lock_left_by_a_killed_rebuild_is_taken_over(tmp_path):
+    repo = make_repo(tmp_path)
+    dead = subprocess.Popen([sys.executable, "-c", "pass"])
+    dead.wait()
+    (store.fog_dir(repo) / "rebuild.lock").write_text(str(dead.pid))
+    (store.fog_dir(repo) / "rebuild.dirty").touch()
+    assert hook.rebuild(repo)
+    assert not (store.fog_dir(repo) / "rebuild.lock").exists()
+
+
+def test_background_python_avoids_the_windows_launcher_stub():
+    exe = hook.background_python()
+    assert Path(exe).is_file()
+    if os.name == "nt" and (Path(sys.executable).with_name("pythonw.exe")).is_file():
+        assert Path(exe).name.lower() == "pythonw.exe"
 
 
 def test_fog_hook_command_never_fails_the_tool_call(tmp_path):

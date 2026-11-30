@@ -69,7 +69,7 @@ def start_rebuild(repo: Path, in_process: bool = False) -> None:
         return
     kw: dict = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
                 "cwd": str(repo), "close_fds": True}
-    cmd = [sys.executable, "-m", "fogofwar.cli", "_rebuild", str(repo)]
+    cmd = [background_python(), "-m", "fogofwar.cli", "_rebuild", str(repo)]
     if os.name != "nt":
         subprocess.Popen(cmd, start_new_session=True, **kw)
         return
@@ -82,6 +82,53 @@ def start_rebuild(repo: Path, in_process: bool = False) -> None:
         subprocess.Popen(cmd, creationflags=detached, **kw)  # the job does not allow breaking away
 
 
+def background_python() -> str:
+    """The interpreter for a detached rebuild. On Windows a venv's python.exe (and the Microsoft Store
+    python.exe) is a launcher stub; detached, the real interpreter behind it is killed as soon as the
+    hook exits, leaving a stale lock and no rebuild. pythonw.exe sits next to it and survives."""
+    exe = Path(sys.executable)
+    if os.name == "nt" and exe.name.lower() == "python.exe":
+        w = exe.with_name("pythonw.exe")
+        if w.is_file():
+            return str(w)
+    return str(exe)
+
+
+def _pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        h = k32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            return bool(k32.GetExitCodeProcess(h, ctypes.byref(code))) and code.value == 259  # STILL_ACTIVE
+        finally:
+            k32.CloseHandle(h)
+    try:
+        os.kill(pid, 0)  # signal 0 only checks; never call this on Windows, where it terminates
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _lock_is_stale(lock: Path) -> bool:
+    """Stale when it is old, or when the rebuild that wrote it is no longer running (it was killed
+    before it could remove the lock). An empty lock is one being written right now: not stale."""
+    if time.time() - lock.stat().st_mtime >= LOCK_STALE_S:
+        return True
+    try:
+        pid = int(lock.read_text().strip() or 0)
+    except (OSError, ValueError):
+        return False
+    return pid > 0 and not _pid_alive(pid)
+
+
 def rebuild(repo: Path) -> bool:
     """Rebuild until no new edit arrived meanwhile. Returns False if another rebuild owns the lock."""
     from .graph import build_graph
@@ -92,7 +139,7 @@ def rebuild(repo: Path) -> bool:
         fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
         try:
-            if time.time() - lock.stat().st_mtime < LOCK_STALE_S:
+            if not _lock_is_stale(lock):
                 return False  # the running rebuild will see the dirty marker
             lock.unlink()
         except FileNotFoundError:
