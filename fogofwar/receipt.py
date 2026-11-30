@@ -7,7 +7,7 @@ kept in the comment as data, and the comment is re-rendered from all of them,
 so the author and a reviewer can each run `fog receipt --post` and end up in
 the same receipt.
 
-For each person: of the mostly-AI functions this PR changes, how much they
+For each person: of the AI-written functions this PR changes, how much they
 cleared with a check, how much they only marked as understood (no check), and
 which risky ones (auth, secrets, SQL, crypto) are still fogged.
 """
@@ -132,7 +132,8 @@ def render(people: dict[str, dict], pr: dict) -> str:
     first = rows[0]
     lines = [MARKER, "### Understanding Receipt", ""]
     lines.append(f"This PR changes {first['functions']} Python function{'s' if first['functions'] != 1 else ''}; "
-                 f"{first['ai_functions']} of them are mostly AI-written ({first['ai_lines']} lines). "
+                 f"{first['ai_functions']} of them are more than {round(FOG_THRESHOLD * 100)}% AI-written "
+                 f"({first['ai_lines']} lines). "
                  "Each person below answered questions about that code, taken from a real recorded run of it, "
                  "on their own machine.")
     lines.append("")

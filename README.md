@@ -1,79 +1,180 @@
 # Fog of War
 
-See which parts of your codebase you actually understand. Code you understand is lit; AI-written code you never understood is under fog.
+**See which parts of your codebase you actually understand.** Your repo becomes a map. Code you understand is lit. AI-written code you never understood is under fog. To clear it, you predict what the code does, watch a replay of what it really did in a recorded run, and answer two questions with exact answers. A learner model remembers what you know, so explanations skip it.
 
-HAH26 · Track 04 Future of Work. Full spec: [FOG_OF_WAR_PRD.md](FOG_OF_WAR_PRD.md). The full README (architecture, AI component and measured results, credits, team) comes later in the build.
+HAH26 · **Track 04: Future of Work.** How humans keep up with AI teammates. Full spec: [FOG_OF_WAR_PRD.md](FOG_OF_WAR_PRD.md). Pitch deck: [pitch/fog-of-war.pdf](pitch/fog-of-war.pdf).
 
-## Run it (Python repos only for now)
+![Our own repo as a fog map: 95% of it is AI-written code nobody has cleared yet](docs/map.png)
 
-Requirements: Python 3.11+, Node 20+, git.
+*That is this repo. We built it with Claude Code, and 304 of its 320 functions are still under fog.*
+
+## The problem
+
+Developers now ship code faster than they can understand it, and nothing measures the gap. Addy Osmani calls it **comprehension debt**: the distance between the code that exists and the code any human genuinely understands. It gives no warning until someone has to change the code.
+
+- In Anthropic's randomized trial ([Shen & Tamkin, 2026](https://www.arxiv.org/pdf/2601.20245)), 52 engineers learned a new library. The AI-assisted group scored 17% lower on comprehension, with no significant speed gain. People who asked conceptual follow-up questions kept their understanding.
+- Explanations today are one-size-fits-all. They forget you when the chat ends, they describe what a model *thinks* the code does, and nothing checks that you understood.
+
+## What it does
+
+| | |
+|---|---|
+| **Fog map** | Every function is a hex tile. Git blame plus agent co-author trailers decide which lines an AI wrote. Tiles that are more than 30% AI-written and that you have not cleared are fogged. The top bar shows your comprehension debt as a share of lines. |
+| **Trace replay** | `fog trace -- pytest` records a real run. The replay moves through the functions that call actually ran, with the real arguments and return values. |
+| **Grounded explanations** | An LLM explains a function from its source and its recorded run. A checker confirms every line number, quoted fragment, trace event and value before you see it. |
+| **Predict, then check** | You predict what a recorded call returned, then answer two questions about it. The answers come from the trace, so grading is exact and uses no LLM. Two right answers lift the fog. |
+| **It learns you** | A Bayesian Knowledge Tracing model scores about 60 concepts per developer, and every graded answer updates it. A tile clears only when every concept it uses is also above 0.7. |
+| **Claude Code plugin** | A hook fogs each function Claude writes, as it writes it. `/fog` runs the check in the terminal. |
+| **Comprehension-aware agent** | Writes your profile into `CLAUDE.md`. Claude Code then explains inline what you are still learning and leaves one small `TODO(human)` for your weakest concept. |
+| **Understanding Receipt** | A PR comment that says how much of the AI code the author and each reviewer cleared with a check, how much they only marked as understood, and which risky functions are still fogged. |
+
+<p>
+<img src="docs/check.png" width="49%" alt="Predict first: what does bkt_step return for this recorded call?">
+<img src="docs/explain.png" width="49%" alt="An explanation where every step cites the line and the trace event it comes from">
+</p>
+
+## Run it (Python repos)
+
+Requirements: Python 3.11+, Node 20+, git. Optional: the `claude` CLI (Claude Code) for explanations and LLM tag checks, and `gh` for PR receipts. No API key is needed.
 
 ```bash
-# 1. Install the CLI (in a virtualenv)
 python -m venv .venv
-.venv/Scripts/activate          # Windows; on macOS/Linux: source .venv/bin/activate
+.venv/Scripts/activate              # Windows; macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
+npm --prefix web install && npm --prefix web run build
 
-# 2. Build the web app once
-npm --prefix web install
-npm --prefix web run build
-
-# 3. Use it on any Python git repo
-fog init <path-to-repo>                     # scan: ast call graph + git blame authorship -> .fog/graph.json
-fog trace <path-to-repo> -- pytest -q       # record a real run -> .fog/traces/<timestamp>.json
-fog tag <path-to-repo>                      # optional: confirm unsure concept tags with the LLM
-fog profile <path-to-repo> --write          # optional: tell Claude Code what you know (CLAUDE.md)
-fog open <path-to-repo>                     # http://localhost:4242
+fog init <repo>                     # scan: call graph, authorship, concepts -> <repo>/.fog/graph.json
+fog trace <repo> -- pytest -q       # record a real run (uses fog's Python: install the repo's deps there)
+fog open <repo>                     # the map at http://localhost:4242
 ```
 
-### Claude Code plugin
-
-The plugin (`plugin/`) does two things:
-
-- **It fogs whatever Claude writes, as it writes it.** After every Edit, Write or MultiEdit on a Python file, a hook runs `fog hook`. It records the lines Claude wrote and rebuilds the map in the background, so Claude never waits. Fog rolls over the new code on the open map within a few seconds, before anything is committed. Uncommitted lines whose text matches what Claude wrote count as Claude's. Your own uncommitted edits stay lit, and after the commit the co-author trailer takes over.
-- **`/fog` clears fog from the terminal.** It picks the function Claude just wrote, or one you name, and asks the same questions as the web app, from the recorded run. Grading is done by `fog answer` and `fog clear`, not by the model, and the skill is told never to answer or hint for you.
+Optional:
 
 ```bash
-# needs `fog` on PATH (install as above) and `fog init` in the repo you work on
-claude --plugin-dir ./plugin                                 # try it from this checkout
-# or install it from GitHub, inside Claude Code:
-/plugin marketplace add f20230198-art/FOG_OF_WAR
-/plugin install fog-of-war@fog-of-war
+fog tag <repo>                      # confirm unsure concept tags with a small LLM (cached per function)
+fog profile <repo> --write          # tell Claude Code what you know (a marked block in CLAUDE.md)
+fog receipt [--post]                # Understanding Receipt for the current branch's PR (gh)
+claude --plugin-dir ./plugin        # Claude Code with the Fog of War plugin
 ```
 
-The same commands work without Claude: `fog status`, `fog check <tile>`, `fog answer <tile> <qid> <A-D>` and `fog clear <tile> <qid>=<A-D> <qid>=<A-D>`.
+Install the plugin from GitHub inside Claude Code: `/plugin marketplace add f20230198-art/FOG_OF_WAR`, then `/plugin install fog-of-war@fog-of-war`. `fog` must be on PATH where Claude Code runs.
 
-### Understanding Receipt on pull requests
+Everything also works from the terminal: `fog status`, `fog check <tile>`, `fog answer <tile> <qid> <A-D>`, `fog clear <tile> <qid>=<A-D> <qid>=<A-D>`.
 
-```bash
-fog receipt                 # preview for the PR of the current branch (needs gh)
-fog receipt --post          # add your part to the receipt comment on the PR
-fog receipt --no-gh --base main   # offline preview against any ref
+## Architecture
+
+```mermaid
+flowchart LR
+  CC["Claude Code<br/>plugin: hook + /fog"] -->|"fog hook (edits)"| CORE
+  GIT["git history<br/>blame + co-author trailers"] --> CORE
+  subgraph CORE["fogofwar (Python, runs locally)"]
+    S["Scanner<br/>ast call graph, authorship"] --> T["Concept tagger<br/>AST, MiniLM, LLM check"]
+    TR["Tracer<br/>sys.settrace on your tests"] --> Q["Questions<br/>exact answers from the trace"]
+    TR --> E["Explainer<br/>citation-checked JSON"]
+    T --> L["Learner model<br/>BKT per concept"]
+    Q --> L
+    L --> E
+    L --> P["CLAUDE.md profile"]
+  end
+  CORE --> API["FastAPI :4242"] --> WEB["Web app<br/>Next.js, PixiJS fog, React Flow replay"]
+  CORE --> GH["PR receipt<br/>gh"]
+  E <--> LLM["LLM: Claude Code login,<br/>or Anthropic / Gemini key"]
 ```
 
-It takes the Python functions the PR changes (`git diff` against the merge base) and keeps the mostly AI-written ones. For you, it reports how much of that code you cleared with a check, how much you only marked as understood (the rubber stamp), and which risky functions (auth, secrets, SQL, crypto, hashing) are still fogged. Understanding is measured on each person's own machine, so the author and the reviewers each run `--post`. They all land in one comment: each person's numbers are stored in the comment, and it is re-rendered from all of them.
+| Part | Where | What it does |
+|---|---|---|
+| Scanner | `fogofwar/scanner.py` | Static call graph from `ast`. Each function is a tile with an id of the form `path::qualname`. |
+| Authorship | `fogofwar/authorship.py`, `edits.py` | `git blame --line-porcelain`. A line is AI-written when its commit has an agent co-author trailer (Claude, Cursor, Codex, Copilot, Devin) or comes from a known agent bot account. An uncommitted line counts as AI-written when its text matches what the Claude Code hook recorded. |
+| Tracer | `fogofwar/tracer.py` | `sys.settrace` over a command you choose: calls, returns, raises and yields, with short reprs of values. Each file is hashed, so a run never describes code that has since changed. |
+| Questions | `fogofwar/questions.py` | Deterministic questions from the trace: what a call returned, which branch the arguments took, how many times it called something. No LLM is involved. |
+| Learner | `fogofwar/learner.py` | BKT per concept, with priors from onboarding. The guess rate is 1 over the number of options, and slip and learn rates are re-fitted with pyBKT once there are enough answers. Stored in `~/.fogofwar`. |
+| Explainer | `fogofwar/explainer.py`, `llm.py` | Structured JSON with citations. Up to 3 attempts, then unverifiable claims are dropped. Backends are tried in order: Claude Code login (`claude -p`, tools off), Anthropic API, Gemini. |
+| Tagger | `fogofwar/tagger.py`, `concepts.py` | Three layers, described below. |
+| Web | `web/` | Next.js static export served by FastAPI. PixiJS fog shader on a hex map, React Flow replay, live updates while Claude edits. |
 
-`fog trace` runs the command with the same Python interpreter as `fog`, so the project's dependencies must be installed in that environment.
+## The AI and data, and how we tested each part
 
-In the map, click a tile, then **Replay the run** under "Recorded calls": a dot travels through the functions that call actually ran, in recorded order, carrying the real arguments and return values. Space plays or pauses, the arrow keys step, and you can drag the timeline to scrub. Deep link: `http://localhost:4242/?tile=<function id>&replay=1`.
+All numbers come from scripts in `scripts/`, with raw results in `results/`.
 
-**Clearing fog:** in a fogged tile's panel, press **Check my understanding**. First you predict what a real recorded call returns, and the replay then shows what actually happened. Then you answer two questions generated from the recorded run, about what a call returned, which function the arguments made it call, or how many times it called something. These answers come straight from the trace, with no LLM involved, so grading is exact. Two right answers lift the fog. A wrong answer shows the evidence (the trace event and the line) and the fog stays. Every answer is logged to `.fog/answers.jsonl` for the learner model.
+### 1. Learner model: Bayesian Knowledge Tracing (Test A)
 
-**Learner model.** On first open you get about a minute of onboarding: your experience, which of the repo's concepts you know, how you like things explained, and six calibration questions from the recorded run. Each concept then has a Bayesian Knowledge Tracing score (`fogofwar/learner.py`) that every graded answer updates. A tile clears only when its questions are right *and* every concept it uses is above 0.7. Your profile and scores live in `~/.fogofwar/` because what you know carries across projects.
+**What and why.** One P(known) per concept, updated after every graded answer. BKT models lucky guesses and slips explicitly, trains in seconds and is easy to explain.
 
-**Concept tagger** (`fogofwar/tagger.py`): which of about 60 concepts each function uses, in three layers. (1) Static analysis finds imports, calls, syntax and strings, and each tag keeps its evidence line. (2) MiniLM (all-MiniLM-L6-v2, run locally through ONNX) compares the function, described in words, with each concept's description, and the closest concepts the AST missed become candidates. They are only candidates: embeddings of identifiers are noisy, and on this repo `tag()` scores 0.55 for "itertools" without using it. (3) `fog tag` sends functions with candidates to a small LLM (Haiku through your Claude Code login), 12 per request. The LLM confirms only the concepts the function really uses, citing a line and the code on it. A checker drops any claim whose line is outside the function or whose code is not on that line. Verdicts are cached by source hash in `.fog/concepts_llm.json`. On a tile, each concept chip says how it was found and jumps to its line.
+**Test** (`scripts/test_a_assistments.py`, `results/test_a.json`). We fitted pyBKT on the public ASSISTments 2009 skill-builder data, using the 20 most-practised skills and holding out 711 students entirely. For each held-out answer (42,537 scored), we predicted whether it would be right from that student's earlier answers.
 
-**Comprehension-aware agent** (`fogofwar/agent_profile.py`). **For Claude Code** in the top bar, or `fog profile --write`, adds a short block to the repo's `CLAUDE.md`, written from the learner model. It lists the concepts this repo uses that you are still learning, and Claude Code should explain those inline where it uses them. For your two weakest concepts, it should leave one small piece as a `# TODO(human):` stub that raises `NotImplementedError`, with a hint. It also lists what you already know (skip it) and where the fog is (keep diffs small there). Only the text between the `fog-of-war:profile` markers is ever changed. Once written, the block is rewritten after every graded answer, but only when something besides the timestamp changed. `CLAUDE.md` is usually committed, so remove the block before pushing if you would rather keep your scores private.
+| Model | Next-answer AUC | RMSE |
+|---|---|---|
+| **BKT (ours)** | **0.822** | **0.384** |
+| Each student's running average on the skill | 0.769 | 0.426 |
+| Average correctness per skill | 0.632 | 0.445 |
 
-**Tagger test** (`scripts/test_tagger_aidev.py`). We took 99 functions from Python files that coding agents added in real pull requests in the AIDev dataset, about 17 each from Codex, Cursor, Devin, Claude Code, Jules and Copilot (ids in `results/tagger_aidev_sample.json`). Each function is hand-labelled blind, without seeing the tagger's output. The script then reports precision and recall per concept for three variants: AST only, AST plus MiniLM's top suggestion, and the full AST, MiniLM and LLM pipeline. Hand labels: pending. Until they exist, Claude (Opus 5.5) labelled all 99 functions from their source alone, without seeing any tagger output (`results/tagger_aidev_labels_claude.jsonl`). Against those 247 labels (`results/test_tagger_claude_labels.json`), AST only reached precision 0.964 and recall 0.749. Adding MiniLM's top suggestion directly reached 0.923 and 0.781. The full pipeline, with LLM confirmation, reached **precision 0.941 and recall 0.846** (F1 0.843 to 0.891). The first run gave 0.959, 0.937 and 0.889. After it, we fixed two static rules for a false positive found in our own repo, not in this test set: docstrings and the HTTP verb `"DELETE"` had counted as SQL. The test was then re-run. The weakest concepts are logging (static recall 0.33, mostly loggers created at module level) and files and paths (0.59). Two caveats: these are Claude labels, not hand labels, and the confirming model (Haiku) is from the same family as the labeller. The tagger was not tuned on this set.
+pyBKT returned no prediction for 3,585 test answers (7.8%). Those are excluded from every model's score alike.
 
-**Test A: does the learner model work?** (`scripts/test_a_assistments.py`, numbers in `results/test_a.json`.) We fitted pyBKT on the public ASSISTments 2009 skill-builder data: the 20 most-practised skills, with 711 students held out entirely (42,537 of their answers scored). For each answer we predicted whether it would be right from that student's earlier answers. BKT reached **next-answer AUC 0.822**. A baseline using each student's own running average on the skill reached 0.769, and the per-skill average reached 0.632 (RMSE 0.384 vs 0.426 vs 0.445). pyBKT returned no prediction for 3,585 test answers (7.8%), and those are excluded from every model's score alike. Fitting takes about 13 minutes on a laptop CPU.
+### 2. Grounded explainer: does anything unverifiable reach the reader?
 
-**Recorded runs must match the code.** `fog trace` hashes every file it saw run. If a file changes afterwards, its functions stop using the old run (no stale replays, values or questions) until you run `fog trace` again.
+**What and why.** The model must cite the line, the exact code, the trace event and the value behind every claim. The checker confirms each one against the source and the recorded run. A draft with failures is regenerated, and whatever still fails is dropped and listed. Explanations follow your profile (level, style, what you already know).
 
-**Explanations** (and `fog tag`) are the only features that use an LLM, and they need no API key: by default they run through your **Claude Code login** (`claude -p`, headless, tools disabled), so they use the plan you already pay for. If Claude Code is missing or fails, an optional `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` in `.env` is tried next (see `.env.example`). Whichever model answers, a checker confirms every cited line number, code fragment, trace event and value. Anything that fails goes back for a fix, and whatever still fails is dropped and listed. Results are cached in `.fog/explanations/`.
+**Test** (`scripts/test_explainer.py`, `results/test_explainer.json`). We took 12 functions from 12 files that ran in a fresh trace of our test suite and explained each with Claude Opus 5.5 through a Claude Code login.
 
-AI-written lines are detected from commit trailers (`Co-Authored-By:` naming Claude, Cursor, Codex, Copilot or Devin) and from known agent bot accounts.
+- **342 citations** were checked.
+- **10 of 12** first drafts were fully correct. The other 2 contained 14 line references that did not exist, and both were fixed on regeneration.
+- **0 claims were dropped**, and an independent re-check of every final answer found **0 unverified claims shipped**.
+- Median time was 16.5 s per explanation.
+
+### 3. Concept tagger: what does this code use?
+
+**What and why.** About 60 concepts (JWT, async, SQL, regex, threads and so on) feed the learner model and the risky-fog flags. There are three layers:
+
+1. **Static analysis.** Imports actually used, calls, syntax and strings. Each tag keeps its evidence line.
+2. **MiniLM.** all-MiniLM-L6-v2, run locally through ONNX, ranks the concepts the AST missed by comparing the function, described in words, with each concept's description. These are only candidates, because embeddings of identifiers are noisy.
+3. **An LLM confirms the candidates.** Haiku, through the Claude Code login. It must cite a line and quote the code on it, or the checker rejects the claim. Results are cached by source hash.
+
+**Test** (`scripts/test_tagger_aidev.py`). We took 99 functions from Python files that coding agents added in real pull requests in the AIDev dataset: 17 each from Codex, Cursor, Devin, Claude Code and Jules, and 14 from Copilot. The file is range-read and each file is rebuilt from its patch. The 99 functions were labelled blind, without seeing any tagger output.
+
+| Variant | Precision | Recall | F1 |
+|---|---|---|---|
+| AST only | 0.964 | 0.749 | 0.843 |
+| AST + MiniLM's top suggestion, accepted directly | 0.923 | 0.781 | 0.846 |
+| **AST + MiniLM + LLM confirmation (shipped)** | **0.941** | **0.846** | **0.891** |
+
+Embeddings alone buy a little recall at a precision cost. Confirmation with cited lines keeps most of the precision and adds much more recall.
+
+Caveats:
+
+- **The labels are Claude's** (Opus 5.5, `results/tagger_aidev_labels_claude.jsonl`), not hand labels, and the confirming model is from the same family. Hand labels go through `scripts/test_tagger_aidev.py label`.
+- **Earlier numbers.** One fix was made after the first run: docstrings and the HTTP verb `"DELETE"` had counted as SQL. That false positive was found in our own repo, not in this test set. The first run gave precision 0.959, 0.919 and 0.937.
+- **Weakest concepts.** Logging (static recall 0.33, because loggers are created at module level) and files and paths (0.59).
+
+### 4. Questions with exact answers
+
+Questions and answer keys come straight from the recorded run, so a check can never be graded wrong by a model. Distractors are real values from other recorded calls, or functions the code demonstrably never calls.
+
+### Tests B and C: not run yet
+
+The PRD also plans Test B (6 to 10 developers answer about 20 questions each, and we predict their held-out answers against a "their own average" baseline) and Test C (a small A/B test of generic versus personalised explanations). Both need real participants, and we have not run them. Every answer the app grades is already logged in `.fog/answers.jsonl` for them.
+
+## Limits
+
+- Python only. Tracing uses `sys.settrace`, so large runs are capped (5,000 events by default; `--max-events` raises it).
+- AI authorship depends on agent co-author trailers or bot accounts. Code pasted from a chat window looks human-written.
+- Understanding is per developer and local. Receipts are only as honest as each person's own checks, and the receipt shows clears that skipped the check separately.
+- Concept tags are measured against Claude labels, not hand labels (see above).
+
+## Credits
+
+- **Datasets:** [ASSISTments 2009-2010 skill builder](https://sites.google.com/site/assistmentsdata/) (learner-model test). [AIDev](https://huggingface.co/datasets/hao-li/AIDev) (Li et al., 2026; agent-written pull requests, tagger test).
+- **Models:** Claude Opus 5.5 (explanations) and Claude Haiku (tag checks), run through the Claude Code CLI. [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) via [fastembed](https://github.com/qdrant/fastembed) and ONNX Runtime. Optional: Anthropic API, Google Gemini.
+- **Python:** [pyBKT](https://github.com/CAHLR/pyBKT), FastAPI, Uvicorn, python-dotenv, pyarrow and huggingface_hub (test scripts only), pytest.
+- **Web:** Next.js, React, Tailwind CSS, [PixiJS](https://pixijs.com/), [d3-hierarchy](https://github.com/d3/d3-hierarchy), [React Flow](https://reactflow.dev/), [Motion](https://motion.dev/), [Shiki](https://shiki.style/). Fonts: Spectral and Spectral SC, Barlow, JetBrains Mono.
+- **Research:** Shen & Tamkin, *How AI Impacts Skill Formation* (Anthropic, 2026). Osmani, *Comprehension Debt* (2026). Corbett & Anderson, *Knowledge Tracing* (1995). Badrinath, Wang & Pardos, *pyBKT* (2021).
+
+## Team
+
+- **Srivathsa H Honyal (Vathsa):** product, design and engineering, built with Claude Code. Every line Claude wrote carries its co-author trailer, which is why this repo shows up as fog on its own map.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
 
 ## Web app development
 
