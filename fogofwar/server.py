@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import replay, store
+from . import explainer, replay, store
 from .graph import FOG_THRESHOLD, debt_stats, is_fogged, is_understood, source_hash
 
 WEB_DIR = Path(os.environ.get("FOG_WEB_DIR", Path(__file__).resolve().parent.parent / "web" / "out"))
@@ -48,8 +48,26 @@ class TileRef(BaseModel):
     id: str
 
 
+class ExplainRequest(BaseModel):
+    id: str
+    call: int | None = None
+    refresh: bool = False
+
+
+def load_env(repo: Path) -> None:
+    """API keys come only from the environment or a git-ignored .env file."""
+    try:
+        from dotenv import load_dotenv
+    except ImportError:  # pragma: no cover
+        return
+    for d in (Path.cwd(), Path(__file__).resolve().parent.parent, repo):
+        if (d / ".env").is_file():
+            load_dotenv(d / ".env", override=False)
+
+
 def create_app(repo: Path) -> FastAPI:
     repo = repo.resolve()
+    load_env(repo)
     cache = _Cache()
     lock = threading.Lock()
     app = FastAPI(title="Fog of War", docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -215,6 +233,39 @@ def create_app(repo: Path) -> FastAPI:
             **r,
             "nodes": nodes,
         }
+
+    def explain_target(id: str, call: int | None):
+        g = graph()
+        idx = index(g)
+        f = idx["fn"].get(id)
+        if f is None:
+            raise HTTPException(404, "No such tile")
+        tr = latest_trace()
+        trace_id, call_event = explainer.resolve_call(f, tr, call)
+        return f, idx, tr, explainer.cache_path(repo, explainer.cache_key(f, trace_id, call_event))
+
+    @app.get("/api/explanation")
+    def get_explanation(id: str, call: int | None = None):
+        """A cached explanation, if one exists for this exact code and recorded run. Never calls the LLM."""
+        _, _, _, path = explain_target(id, call)
+        data = cache.get(path)
+        if data is None:
+            raise HTTPException(404, "Not explained yet")
+        return data
+
+    @app.post("/api/explain")
+    def post_explain(body: ExplainRequest):
+        f, idx, tr, path = explain_target(body.id, body.call)
+        if not body.refresh:
+            data = cache.get(path)
+            if data is not None:
+                return data
+        try:
+            data = explainer.explain(f, idx, tr, body.call)
+        except explainer.ExplainError as e:
+            raise HTTPException(502, str(e))
+        store.write_json(path, data)
+        return data
 
     @app.get("/api/commit")
     def get_commit(sha: str):
