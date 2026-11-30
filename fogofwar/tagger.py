@@ -157,10 +157,10 @@ def _numbered(fn: dict) -> str:
 def build_prompt(batch: list[dict], cands: dict[str, list[dict]]) -> str:
     cat = "\n".join(f"- {c.id}: {c.label}. {c.desc}" for c in concepts.CATALOG)
     parts = [f"Concept catalog:\n{cat}\n"]
-    for f in batch:
+    for k, f in enumerate(batch, 1):
         have = ", ".join(t["id"] for t in f.get("concepts", [])) or "none"
         maybe = ", ".join(f"{c['id']} ({c['score']:.2f})" for c in cands.get(f["id"], [])) or "none"
-        parts.append(f"=== function id: {f['id']}\nfile: {f['file']}\nalready found: {have}\n"
+        parts.append(f"=== function id: f{k}\nfile: {f['file']}  ({f['qualname']})\nalready found: {have}\n"
                      f"embedding candidates: {maybe}\n{_numbered(f)}\n")
     return "\n".join(parts)
 
@@ -213,7 +213,8 @@ def _ask(batch: list[dict], cands: dict[str, list[dict]]) -> tuple[dict[str, dic
         except llm.BackendError as e:
             errors.append(f"{b.name}: {e}")
             continue
-        by_id = {f["id"]: f for f in batch}
+        # short ids (f1, f2, ...) in the prompt: models garble long ids when echoing them back
+        by_id = {f"f{k}": f for k, f in enumerate(batch, 1)}
         out: dict[str, dict] = {}
         for item in data.get("functions", []):
             fn = by_id.get(item.get("id"))

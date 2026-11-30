@@ -1,0 +1,915 @@
+{
+ "seed": 7,
+ "row_groups": [
+  3,
+  8,
+  10,
+  12,
+  43,
+  47
+ ],
+ "quota_per_agent": 17,
+ "source": "hao-li/AIDev pr_commit_details (status=added, .py)",
+ "items": [
+  {
+   "uid": "3293285497:tests/github/TheAlgorithms/Python/maths/chinese_remainder_theorem.py:19",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/mochilang/mochi",
+   "pr_id": 3293285497,
+   "sha": "f6b08a2eb80d8ab3aec3b267fad053a8ce9a2691",
+   "filename": "tests/github/TheAlgorithms/Python/maths/chinese_remainder_theorem.py",
+   "line": 19
+  },
+  {
+   "uid": "3579737388:packages/tracecat-ee/tracecat_ee/agent/actions.py:21",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/TracecatHQ/tracecat",
+   "pr_id": 3579737388,
+   "sha": "eaadff2029a4d8a47bec6e70cdb3db138f784ce3",
+   "filename": "packages/tracecat-ee/tracecat_ee/agent/actions.py",
+   "line": 21
+  },
+  {
+   "uid": "4075936077:src/paperbot/mcp/tools/check_scholar.py:120",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/jerry609/PaperBot",
+   "pr_id": 4075936077,
+   "sha": "eb3efe29110fdecd4c9fee06e19f33c7fdcb9653",
+   "filename": "src/paperbot/mcp/tools/check_scholar.py",
+   "line": 120
+  },
+  {
+   "uid": "4115438147:lib/cpeimport/cvelistv5.py:18",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/vulnerability-lookup/cpe-guesser",
+   "pr_id": 4115438147,
+   "sha": "1325453445bca0fc61e2d987c0bcf70af55a0d08",
+   "filename": "lib/cpeimport/cvelistv5.py",
+   "line": 18
+  },
+  {
+   "uid": "3914602206:lib/fray/src/fray/v1/cluster/__init__.py:95",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/marin-community/marin",
+   "pr_id": 3914602206,
+   "sha": "c943c2a36881530f1909cb40b00f88829e3e418a",
+   "filename": "lib/fray/src/fray/v1/cluster/__init__.py",
+   "line": 95
+  },
+  {
+   "uid": "4113858065:scripts/rust_mode.py:30",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/marin-community/marin",
+   "pr_id": 4113858065,
+   "sha": "ab2718d6dd28165af5b27b86b073126b42b0f405",
+   "filename": "scripts/rust_mode.py",
+   "line": 30
+  },
+  {
+   "uid": "3091747236:src/meta_agent/git_utils.py:63",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/DannyMac180/meta-agent",
+   "pr_id": 3091747236,
+   "sha": "7b1e923892a8bcafe50b3af732d4fc1f63f96049",
+   "filename": "src/meta_agent/git_utils.py",
+   "line": 63
+  },
+  {
+   "uid": "3836162677:pngs_to_mp4.py:15",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/hkchengrex/Cutie",
+   "pr_id": 3836162677,
+   "sha": "e50d99e9c10ca3b572f08d8bbe39eaf3adcb2aff",
+   "filename": "pngs_to_mp4.py",
+   "line": 15
+  },
+  {
+   "uid": "3990607565:skills/openclaw-z-company-os/scripts/create_skill_from_requirement.py:111",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/openclaw/openclaw",
+   "pr_id": 3990607565,
+   "sha": "1a245dea62d883c5b6de498c5e77670745914eb4",
+   "filename": "skills/openclaw-z-company-os/scripts/create_skill_from_requirement.py",
+   "line": 111
+  },
+  {
+   "uid": "3826339565:ccpm/orchestrator/reconcile.py:21",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/automazeio/ccpm",
+   "pr_id": 3826339565,
+   "sha": "aaec8cb644dec0e4d69b4566337e969c0a4ea1c4",
+   "filename": "ccpm/orchestrator/reconcile.py",
+   "line": 21
+  },
+  {
+   "uid": "3078847776:pkgs/swarmauri_standard/swarmauri_standard/inner_products/WeightedL2InnerProduct.py:68",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/swarmauri/swarmauri-sdk",
+   "pr_id": 3078847776,
+   "sha": "13158926d1e20196c4133aa777131c00e42e1061",
+   "filename": "pkgs/swarmauri_standard/swarmauri_standard/inner_products/WeightedL2InnerProduct.py",
+   "line": 68
+  },
+  {
+   "uid": "3416748702:env/rearrange_one_room/manual_control.py:95",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/gaoyuezhou/dino_wm",
+   "pr_id": 3416748702,
+   "sha": "f00ccc4c28feb0a9bed4cf1e1659fc2e67c3ee5d",
+   "filename": "env/rearrange_one_room/manual_control.py",
+   "line": 95
+  },
+  {
+   "uid": "4049108992:tldw_Server_API/app/services/mcp_hub_policy_resolver.py:235",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/rmusser01/tldw_server",
+   "pr_id": 4049108992,
+   "sha": "ddb181d395b43afa774f0e9bc6cc987864c79cab",
+   "filename": "tldw_Server_API/app/services/mcp_hub_policy_resolver.py",
+   "line": 235
+  },
+  {
+   "uid": "4059246744:sdk/python/src/codex_app_server/errors.py:13",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/openai/codex",
+   "pr_id": 4059246744,
+   "sha": "6baeec68bd1bdc11284885a6d00fa4db4e1327b6",
+   "filename": "sdk/python/src/codex_app_server/errors.py",
+   "line": 13
+  },
+  {
+   "uid": "3622519710:python-mcp-crdb-docs/src/python_mcp_crdb_docs/tools/get_page.py:17",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/cockroachdb/docs",
+   "pr_id": 3622519710,
+   "sha": "c377fe69b1e4e70297c0d5f8cb27a7753c4910df",
+   "filename": "python-mcp-crdb-docs/src/python_mcp_crdb_docs/tools/get_page.py",
+   "line": 17
+  },
+  {
+   "uid": "4181520627:sources/free-exercise-db/adapter.py:26",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/yuhonas/free-exercise-db",
+   "pr_id": 4181520627,
+   "sha": "3dd49b441b2ea8d57b09ff80d94afbecaabf64b7",
+   "filename": "sources/free-exercise-db/adapter.py",
+   "line": 26
+  },
+  {
+   "uid": "4095540099:pyicloud/cli/commands/hidemyemail.py:54",
+   "agent": "OpenAI_Codex",
+   "repo": "https://api.github.com/repos/timlaing/pyicloud",
+   "pr_id": 4095540099,
+   "sha": "366dba94cadc4caa3b55a789fc87909bad8b237a",
+   "filename": "pyicloud/cli/commands/hidemyemail.py",
+   "line": 54
+  },
+  {
+   "uid": "3764574334:src/prime_rl/eval/state.py:48",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/PrimeIntellect-ai/prime-rl",
+   "pr_id": 3764574334,
+   "sha": "d63760a753b4991161f26f7b15fb4ce3a34f63b3",
+   "filename": "src/prime_rl/eval/state.py",
+   "line": 48
+  },
+  {
+   "uid": "3388060067:backend/scripts/init_stability_service.py:220",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/AJaySi/ALwrity",
+   "pr_id": 3388060067,
+   "sha": "c83343633a1600255d0ecea43bb610d760f64ec4",
+   "filename": "backend/scripts/init_stability_service.py",
+   "line": 220
+  },
+  {
+   "uid": "3390535913:backend/routers/hallucination_detection.py:151",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/AJaySi/ALwrity",
+   "pr_id": 3390535913,
+   "sha": "0cb8180319111cdf30479b088893b2c04d2311dd",
+   "filename": "backend/routers/hallucination_detection.py",
+   "line": 151
+  },
+  {
+   "uid": "3891621390:web-challenge-agent/fast_solver.py:72",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/ComposioHQ/awesome-claude-skills",
+   "pr_id": 3891621390,
+   "sha": "80d1fd3ec38819dd749f3705515a7b67a7307afc",
+   "filename": "web-challenge-agent/fast_solver.py",
+   "line": 72
+  },
+  {
+   "uid": "4011549780:gen/py/webapi-client/jupiter_webapi_client/models/contact_find_args.py:27",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/get-thriving/thrive",
+   "pr_id": 4011549780,
+   "sha": "a0ddefeceed4ba504f98b35abc5739ecb03c8e59",
+   "filename": "gen/py/webapi-client/jupiter_webapi_client/models/contact_find_args.py",
+   "line": 27
+  },
+  {
+   "uid": "3476033825:n8n-workflows-api-server.py:476",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/x1xhlol/system-prompts-and-models-of-ai-tools",
+   "pr_id": 3476033825,
+   "sha": "30e89fc1cb438ab2acf891c269fa943e35c8a8bb",
+   "filename": "n8n-workflows-api-server.py",
+   "line": 476
+  },
+  {
+   "uid": "4173289432:examples/direct-api/custom_proxy.py:55",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/browser-use/agent-sdk",
+   "pr_id": 4173289432,
+   "sha": "481d39117f891901b7b0359b925768be58b4cf02",
+   "filename": "examples/direct-api/custom_proxy.py",
+   "line": 55
+  },
+  {
+   "uid": "4022458461:src/huggingface_hub/cli/webhooks.py:69",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/huggingface/huggingface_hub",
+   "pr_id": 4022458461,
+   "sha": "0829ec35e7255e6cec1ccc0e71d3f923d64eddc2",
+   "filename": "src/huggingface_hub/cli/webhooks.py",
+   "line": 69
+  },
+  {
+   "uid": "3362614530:backend/start_linkedin_service.py:136",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/AJaySi/ALwrity",
+   "pr_id": 3362614530,
+   "sha": "58918d3ff164ab43eeead558886c99bc5d6cc493",
+   "filename": "backend/start_linkedin_service.py",
+   "line": 136
+  },
+  {
+   "uid": "3158805389:api/api/routers/mcp/_utils/sort_validation.py:49",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/WorkflowAI/WorkflowAI",
+   "pr_id": 3158805389,
+   "sha": "8fd347c6118f8d3746821e7e17d02803d3465b27",
+   "filename": "api/api/routers/mcp/_utils/sort_validation.py",
+   "line": 49
+  },
+  {
+   "uid": "3232952439:cdp_use/cdp/fedcm/registration.py:22",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/browser-use/cdp-use",
+   "pr_id": 3232952439,
+   "sha": "fac8cf17fd2dc98e6a79ffe42ee1b6648d33627a",
+   "filename": "cdp_use/cdp/fedcm/registration.py",
+   "line": 22
+  },
+  {
+   "uid": "3357404224:environments/deep_research/src/hud_controller/setup/navigate.py:14",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/hud-evals/hud-python",
+   "pr_id": 3357404224,
+   "sha": "fd32335001c12bc1a3131ab21e2513ffb2180139",
+   "filename": "environments/deep_research/src/hud_controller/setup/navigate.py",
+   "line": 14
+  },
+  {
+   "uid": "3700870388:show_newest_scripts.py:7",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/Duelion/homebox-companion",
+   "pr_id": 3700870388,
+   "sha": "5d6d0e8f9fbb538eb51291425fd6c4743baa942d",
+   "filename": "show_newest_scripts.py",
+   "line": 7
+  },
+  {
+   "uid": "3753865647:packages/client-py/src/durable_streams/_errors.py:83",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/durable-streams/durable-streams",
+   "pr_id": 3753865647,
+   "sha": "b98449e6611f47777a0251f50bd7859ae74df287",
+   "filename": "packages/client-py/src/durable_streams/_errors.py",
+   "line": 83
+  },
+  {
+   "uid": "4011319978:ee/api/agentic_provisioning/signature.py:74",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/PostHog/posthog",
+   "pr_id": 4011319978,
+   "sha": "1d5ac9f88be54b4a569848452757f8344846668c",
+   "filename": "ee/api/agentic_provisioning/signature.py",
+   "line": 74
+  },
+  {
+   "uid": "3508027543:examples/features/conversation_summarization.py:14",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/browser-use/browser-use",
+   "pr_id": 3508027543,
+   "sha": "f01e0d32aa8fb1e03dcaf3c5ce4c7b016f6a405c",
+   "filename": "examples/features/conversation_summarization.py",
+   "line": 14
+  },
+  {
+   "uid": "4146728331:apps/backend/src/rhesis/backend/alembic/versions/e1f2a3b4c5d6_add_disable_tracing_to_endpoint.py:21",
+   "agent": "Cursor",
+   "repo": "https://api.github.com/repos/rhesis-ai/rhesis",
+   "pr_id": 4146728331,
+   "sha": "39a443cb7e12d52ed7b1a08552fb71b7ae5ce36c",
+   "filename": "apps/backend/src/rhesis/backend/alembic/versions/e1f2a3b4c5d6_add_disable_tracing_to_endpoint.py",
+   "line": 21
+  },
+  {
+   "uid": "2926270506:example-agent-codebase-arch/atomic-composable-architecture/atom/logging/display.py:23",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/disler/single-file-agents",
+   "pr_id": 2926270506,
+   "sha": "0913943617ddb6919350e13b09612d5da1c34b5f",
+   "filename": "example-agent-codebase-arch/atomic-composable-architecture/atom/logging/display.py",
+   "line": 23
+  },
+  {
+   "uid": "4174057046:seed/python-sdk/null-type/src/seed/core/http_sse/_decoders.py:15",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/fern-api/fern",
+   "pr_id": 4174057046,
+   "sha": "623d8314c4fac8a53a16e3f6672abd809bee68b9",
+   "filename": "seed/python-sdk/null-type/src/seed/core/http_sse/_decoders.py",
+   "line": 15
+  },
+  {
+   "uid": "2827862538:python/examples/langchain/crossmint/examples/transaction_operations.py:57",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/goat-sdk/goat",
+   "pr_id": 2827862538,
+   "sha": "caec855a822b9713848bb0d61a9a49bb8377eae7",
+   "filename": "python/examples/langchain/crossmint/examples/transaction_operations.py",
+   "line": 57
+  },
+  {
+   "uid": "3687095001:airbyte-integrations/connectors/source-woocommerce/unit_tests/integration/utils.py:21",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/airbytehq/airbyte",
+   "pr_id": 3687095001,
+   "sha": "7601aba19f4c54fecb493e4dbd1c12e7cd63d6ca",
+   "filename": "airbyte-integrations/connectors/source-woocommerce/unit_tests/integration/utils.py",
+   "line": 21
+  },
+  {
+   "uid": "2784417626:python/src/plugins/dexscreener/goat_plugins/dexscreener/service.py:36",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/goat-sdk/goat",
+   "pr_id": 2784417626,
+   "sha": "09e8eef83f6d7286b78bd0c0f7c2ad0501820db1",
+   "filename": "python/src/plugins/dexscreener/goat_plugins/dexscreener/service.py",
+   "line": 36
+  },
+  {
+   "uid": "2817177399:autogen/agentchat/contrib/comms/platform_configs.py:134",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/ag2ai/ag2",
+   "pr_id": 2817177399,
+   "sha": "da5327216b361e24e72e04b1cd1bd306fdbf1e2d",
+   "filename": "autogen/agentchat/contrib/comms/platform_configs.py",
+   "line": 134
+  },
+  {
+   "uid": "2778991358:src/_bentoml_sdk/service/types.py:141",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/bentoml/BentoML",
+   "pr_id": 2778991358,
+   "sha": "2c67080dcf9d7b1df050581ad45abc71d59044da",
+   "filename": "src/_bentoml_sdk/service/types.py",
+   "line": 141
+  },
+  {
+   "uid": "3979616777:src/prefect/runner/_deployment_registry.py:59",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/PrefectHQ/prefect",
+   "pr_id": 3979616777,
+   "sha": "03f6a3071207b3495c4409294ee332510145e050",
+   "filename": "src/prefect/runner/_deployment_registry.py",
+   "line": 59
+  },
+  {
+   "uid": "3636151239:seed-remote-local/python-sdk/imdb/githubOutputMode/sdks/remoteGeneration/src/fern/imdb/errors/__init__.py:13",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/fern-api/fern",
+   "pr_id": 3636151239,
+   "sha": "44e3b196c20d8ae7503cce90c119f57ee667b150",
+   "filename": "seed-remote-local/python-sdk/imdb/githubOutputMode/sdks/remoteGeneration/src/fern/imdb/errors/__init__.py",
+   "line": 13
+  },
+  {
+   "uid": "3736551393:airbyte-integrations/connectors/source-jira/unit_tests/mock_server/request_builder.py:329",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/airbytehq/airbyte",
+   "pr_id": 3736551393,
+   "sha": "352b59a6b82d5c1357e55be2d4b0e3705314b820",
+   "filename": "airbyte-integrations/connectors/source-jira/unit_tests/mock_server/request_builder.py",
+   "line": 329
+  },
+  {
+   "uid": "3609376206:seed/fastapi/no-retries/resources/retries/service/service.py:38",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/fern-api/fern",
+   "pr_id": 3609376206,
+   "sha": "d70782db9a24aacdb259757ea3e99aea6ea82b7c",
+   "filename": "seed/fastapi/no-retries/resources/retries/service/service.py",
+   "line": 38
+  },
+  {
+   "uid": "3969523948:src/prefect/runner/_state_proposer.py:102",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/PrefectHQ/prefect",
+   "pr_id": 3969523948,
+   "sha": "d315cc7443b0baa9ad5463323adfe887fad4009e",
+   "filename": "src/prefect/runner/_state_proposer.py",
+   "line": 102
+  },
+  {
+   "uid": "3733062943:seed/fastapi/examples/no-custom-config/core/security/bearer.py:12",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/fern-api/fern",
+   "pr_id": 3733062943,
+   "sha": "b0726a267d830a232d4894bd5224177a0bcbd7dd",
+   "filename": "seed/fastapi/examples/no-custom-config/core/security/bearer.py",
+   "line": 12
+  },
+  {
+   "uid": "3917440975:airbyte-integrations/connectors/source-google-ads/unit_tests/mock_server/helpers.py:134",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/airbytehq/airbyte",
+   "pr_id": 3917440975,
+   "sha": "c786b126c395cee53b5e555eb9b12b152bc28520",
+   "filename": "airbyte-integrations/connectors/source-google-ads/unit_tests/mock_server/helpers.py",
+   "line": 134
+  },
+  {
+   "uid": "3728146279:connectors/asana/airbyte_agent_asana/_vendored/connector_sdk/executor/hosted_executor.py:47",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/airbytehq/airbyte-agent-connectors",
+   "pr_id": 3728146279,
+   "sha": "860f0e011a8edddaae48426a6188903009aed6c9",
+   "filename": "connectors/asana/airbyte_agent_asana/_vendored/connector_sdk/executor/hosted_executor.py",
+   "line": 47
+  },
+  {
+   "uid": "3221627962:pcweb/components/docpage/navbar/typesense.py:380",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/reflex-dev/reflex-web",
+   "pr_id": 3221627962,
+   "sha": "72d8d714a06ec03f24f89e9f119ac24465efddd7",
+   "filename": "pcweb/components/docpage/navbar/typesense.py",
+   "line": 380
+  },
+  {
+   "uid": "2836251474:backend/alembic/versions/1738864717_rename_pro_search_to_agent_search.py:27",
+   "agent": "Devin",
+   "repo": "https://api.github.com/repos/onyx-dot-app/onyx",
+   "pr_id": 2836251474,
+   "sha": "0b8908db267e7eb0521e9eae09e73028cda0a7e9",
+   "filename": "backend/alembic/versions/1738864717_rename_pro_search_to_agent_search.py",
+   "line": 27
+  },
+  {
+   "uid": "3779363219:.venv/lib/python3.12/site-packages/PIL/ImageColor.py:129",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/lbjlaq/Antigravity-Manager",
+   "pr_id": 3779363219,
+   "sha": "f86157064f1603bba05eb18eef29d2b3a1e1128b",
+   "filename": ".venv/lib/python3.12/site-packages/PIL/ImageColor.py",
+   "line": 129
+  },
+  {
+   "uid": "3833456531:envs/grid_world_env/client.py:33",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/meta-pytorch/OpenEnv",
+   "pr_id": 3833456531,
+   "sha": "dc501c20d46958e02be8b235673a4c93c4d9b945",
+   "filename": "envs/grid_world_env/client.py",
+   "line": 33
+  },
+  {
+   "uid": "3469623323:amplifier/knowledge_synthesis/focused_extractors.py:447",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/microsoft/amplifier",
+   "pr_id": 3469623323,
+   "sha": "5a4c821b83916592cc98da8b2227fb1d3cc1229e",
+   "filename": "amplifier/knowledge_synthesis/focused_extractors.py",
+   "line": 447
+  },
+  {
+   "uid": "4134871997:engineering/browser-automation/form_automation_builder.py:33",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/alirezarezvani/claude-skills",
+   "pr_id": 4134871997,
+   "sha": "97952ccbeed33761a0936e255b738d0afbf6cc0b",
+   "filename": "engineering/browser-automation/form_automation_builder.py",
+   "line": 33
+  },
+  {
+   "uid": "3128713996:sdks/python/setup.py:30",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/wvlet/wvlet",
+   "pr_id": 3128713996,
+   "sha": "c14076f64ae91236646dad4335b895b5017178f0",
+   "filename": "sdks/python/setup.py",
+   "line": 30
+  },
+  {
+   "uid": "3475282974:amplifier/utils/logger.py:7",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/microsoft/amplifier",
+   "pr_id": 3475282974,
+   "sha": "208e31ab0e7605b6971cfee50ab2ae0a5970a5a0",
+   "filename": "amplifier/utils/logger.py",
+   "line": 7
+  },
+  {
+   "uid": "4097560070:dream-server/extensions/services/privacy-shield/key_management.py:26",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/Light-Heart-Labs/DreamServer",
+   "pr_id": 4097560070,
+   "sha": "f4b331e03da3e19895876af29156ea6bd33ff5d8",
+   "filename": "dream-server/extensions/services/privacy-shield/key_management.py",
+   "line": 26
+  },
+  {
+   "uid": "3428135599:examples/setting_sources.py:47",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/anthropics/claude-agent-sdk-python",
+   "pr_id": 3428135599,
+   "sha": "b8c9c4103e6c20fb8f56939ffc6cee1f481fadfe",
+   "filename": "examples/setting_sources.py",
+   "line": 47
+  },
+  {
+   "uid": "3511988583:BiasAndFairnessModule/src/prompts/registry.py:20",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/verifywise-ai/verifywise",
+   "pr_id": 3511988583,
+   "sha": "d28d0730903bca1c7b77388615900db8f95d99ef",
+   "filename": "BiasAndFairnessModule/src/prompts/registry.py",
+   "line": 20
+  },
+  {
+   "uid": "4052371364:api/controllers/console/agent/composer.py:187",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/langgenius/dify",
+   "pr_id": 4052371364,
+   "sha": "d57cc7d1de342875e9b0c97d7180accfe8ec0f37",
+   "filename": "api/controllers/console/agent/composer.py",
+   "line": 187
+  },
+  {
+   "uid": "3966626297:src/nexus/services/metadata_export.py:38",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/nexi-lab/nexus",
+   "pr_id": 3966626297,
+   "sha": "f6c37b41ddea1f4a1003452724066a039a88a311",
+   "filename": "src/nexus/services/metadata_export.py",
+   "line": 38
+  },
+  {
+   "uid": "4115521698:coral/workspace/worktree.py:117",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/Human-Agent-Society/CORAL",
+   "pr_id": 4115521698,
+   "sha": "e55768c6bd296ee88113d05347d2ebd4a85cf495",
+   "filename": "coral/workspace/worktree.py",
+   "line": 117
+  },
+  {
+   "uid": "3939701236:acestep/mlx_dit/convert.py:69",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/ace-step/ACE-Step-1.5",
+   "pr_id": 3939701236,
+   "sha": "7b6b93b56594faf682940fa7470d5ad8a70a6e21",
+   "filename": "acestep/mlx_dit/convert.py",
+   "line": 69
+  },
+  {
+   "uid": "3934765096:tools/hotmart-downloader/src/hotmart_downloader/logging_config.py:12",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/SynkraAI/aiox-core",
+   "pr_id": 3934765096,
+   "sha": "eee64080ad67dee651c091020e703d5907ff051d",
+   "filename": "tools/hotmart-downloader/src/hotmart_downloader/logging_config.py",
+   "line": 12
+  },
+  {
+   "uid": "3748956447:alembic/versions/add_user_model_tables.py:216",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/nexi-lab/nexus",
+   "pr_id": 3748956447,
+   "sha": "85d6731a90b24421fcc59efc7bf1284b56d3b199",
+   "filename": "alembic/versions/add_user_model_tables.py",
+   "line": 216
+  },
+  {
+   "uid": "4034931794:core/memory/frontmatter.py:51",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/xuiltul/animaworks",
+   "pr_id": 4034931794,
+   "sha": "62162d4c3268da2ce4d93bcede8b74b63d589b7e",
+   "filename": "core/memory/frontmatter.py",
+   "line": 51
+  },
+  {
+   "uid": "3879563423:src/ai/backend/manager/api/export/keypairs.py:42",
+   "agent": "Claude_Code",
+   "repo": "https://api.github.com/repos/lablup/backend.ai",
+   "pr_id": 3879563423,
+   "sha": "1466f5bfe69743414010f81200a4c54b9e7a32e1",
+   "filename": "src/ai/backend/manager/api/export/keypairs.py",
+   "line": 42
+  },
+  {
+   "uid": "3718281096:perfmetrics/scripts/ls_metrics/stat_benchmark.py:156",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/GoogleCloudPlatform/gcsfuse",
+   "pr_id": 3718281096,
+   "sha": "93e400ea7a985fa984055fb14d970788ea27f597",
+   "filename": "perfmetrics/scripts/ls_metrics/stat_benchmark.py",
+   "line": 156
+  },
+  {
+   "uid": "3751697474:src/iPhoto/gui/ui/tasks/index_persist_worker.py:21",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/OliverZhaohaibin/iPhotron-LocalPhotoAlbumManager",
+   "pr_id": 3751697474,
+   "sha": "aff3181dd0284c83c30385d32ae8f9b68beb8726",
+   "filename": "src/iPhoto/gui/ui/tasks/index_persist_worker.py",
+   "line": 21
+  },
+  {
+   "uid": "3731865828:powermeter/script.py:9",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/tomquist/AstraMeter",
+   "pr_id": 3731865828,
+   "sha": "2ef7c5c7390d13300853dacfeb35d0e24e20e698",
+   "filename": "powermeter/script.py",
+   "line": 9
+  },
+  {
+   "uid": "3839641133:src/iPhoto/application/use_cases/open_album.py:18",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/OliverZhaohaibin/iPhotron-LocalPhotoAlbumManager",
+   "pr_id": 3839641133,
+   "sha": "c1f8dcc6d7bbcf6bb493228b9ce17e27cbce54a6",
+   "filename": "src/iPhoto/application/use_cases/open_album.py",
+   "line": 18
+  },
+  {
+   "uid": "3699698679:aurynk/services/udev_proxy_client.py:28",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/IshuSinghSE/aurynk",
+   "pr_id": 3699698679,
+   "sha": "a9b7700728c7027bff98d77c25dafba523e96c17",
+   "filename": "aurynk/services/udev_proxy_client.py",
+   "line": 28
+  },
+  {
+   "uid": "3844363231:src/iPhoto/gui/coordinators/view_router.py:53",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/OliverZhaohaibin/iPhotron-LocalPhotoAlbumManager",
+   "pr_id": 3844363231,
+   "sha": "ae20afc0a93ac05f8defa04ad42f02b4731d1709",
+   "filename": "src/iPhoto/gui/coordinators/view_router.py",
+   "line": 53
+  },
+  {
+   "uid": "3839847145:src/iPhoto/domain/models/query.py:54",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/OliverZhaohaibin/iPhotron-LocalPhotoAlbumManager",
+   "pr_id": 3839847145,
+   "sha": "a66f65d2df1269ede4075e623aebd239fc713870",
+   "filename": "src/iPhoto/domain/models/query.py",
+   "line": 54
+  },
+  {
+   "uid": "3676963060:src/iPhoto/core/export.py:111",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/OliverZhaohaibin/iPhotron-LocalPhotoAlbumManager",
+   "pr_id": 3676963060,
+   "sha": "50b78a3ba1bfa6911fbbd3565a2998d1f4f8af97",
+   "filename": "src/iPhoto/core/export.py",
+   "line": 111
+  },
+  {
+   "uid": "3468308775:optiland/interactions/thin_lens_interaction_model.py:54",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/optiland/optiland",
+   "pr_id": 3468308775,
+   "sha": "8e34558e5601d1a9586e4f9d149c07bb058991b0",
+   "filename": "optiland/interactions/thin_lens_interaction_model.py",
+   "line": 54
+  },
+  {
+   "uid": "3834642615:bigframes/bigquery/_operations/utils.py:51",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/googleapis/python-bigquery-dataframes",
+   "pr_id": 3834642615,
+   "sha": "1412e5843e3acb699aac1bcb3803bdae0ebff33f",
+   "filename": "bigframes/bigquery/_operations/utils.py",
+   "line": 51
+  },
+  {
+   "uid": "3592894766:src/iPhoto/gui/ui/tasks/preview_render_worker.py:23",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/OliverZhaohaibin/iPhotron-LocalPhotoAlbumManager",
+   "pr_id": 3592894766,
+   "sha": "d701c622d584da5e5c915240788bf40fc742290f",
+   "filename": "src/iPhoto/gui/ui/tasks/preview_render_worker.py",
+   "line": 23
+  },
+  {
+   "uid": "3778032759:migrate_db.py:13",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/rush86999/atom",
+   "pr_id": 3778032759,
+   "sha": "5657c7c53bafa2cad02ce532b247e259db806ce3",
+   "filename": "migrate_db.py",
+   "line": 13
+  },
+  {
+   "uid": "3701506208:src/iPhoto/gui/ui/controllers/edit_modes.py:44",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/OliverZhaohaibin/iPhotron-LocalPhotoAlbumManager",
+   "pr_id": 3701506208,
+   "sha": "a032555f355038da5bcf81b0d506d78004843423",
+   "filename": "src/iPhoto/gui/ui/controllers/edit_modes.py",
+   "line": 44
+  },
+  {
+   "uid": "3740805321:bigframes/bigquery/_operations/obj.py:32",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/googleapis/python-bigquery-dataframes",
+   "pr_id": 3740805321,
+   "sha": "16b30bbbc656255723a24ab2111793f32002213b",
+   "filename": "bigframes/bigquery/_operations/obj.py",
+   "line": 32
+  },
+  {
+   "uid": "3709387330:src/zimage/mcp_server.py:142",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/iconben/z-image-studio",
+   "pr_id": 3709387330,
+   "sha": "8dcad46785c1c158f6d920edd65f8f12a09d8e9d",
+   "filename": "src/zimage/mcp_server.py",
+   "line": 142
+  },
+  {
+   "uid": "3671971736:scripts/changelog_to_metainfo.py:13",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/IshuSinghSE/aurynk",
+   "pr_id": 3671971736,
+   "sha": "41949d3fac1511c2c8177eed3616cb1b8fd65e54",
+   "filename": "scripts/changelog_to_metainfo.py",
+   "line": 13
+  },
+  {
+   "uid": "3623220084:backend/core/base/database/manager/download/base.py:47",
+   "agent": "Google_Jules",
+   "repo": "https://api.github.com/repos/nandyalu/trailarr",
+   "pr_id": 3623220084,
+   "sha": "2a01ba5ac7674e5dc1db90dcf4630e47c3883328",
+   "filename": "backend/core/base/database/manager/download/base.py",
+   "line": 47
+  },
+  {
+   "uid": "3643353893:github/SecretScanAlert.py:50",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/PyGithub/PyGithub",
+   "pr_id": 3643353893,
+   "sha": "37a1f7b7399b54eda19c6166fcdcefc6d647a277",
+   "filename": "github/SecretScanAlert.py",
+   "line": 50
+  },
+  {
+   "uid": "3774935788:libs/shared/py/wide_events.py:267",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/theexperiencecompany/gaia",
+   "pr_id": 3774935788,
+   "sha": "6b6e5146d9eecccf50fef765766381f30c0cc051",
+   "filename": "libs/shared/py/wide_events.py",
+   "line": 267
+  },
+  {
+   "uid": "3974307027:website/management/commands/load_github_comments.py:266",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/OWASP-BLT/BLT",
+   "pr_id": 3974307027,
+   "sha": "7c2f8046bca79aeaa3bc6d1ca0fd1079480e6e59",
+   "filename": "website/management/commands/load_github_comments.py",
+   "line": 266
+  },
+  {
+   "uid": "3499845366:examples/basic/simple_queries.py:16",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/mabel-dev/opteryx",
+   "pr_id": 3499845366,
+   "sha": "4f37c6aecae0e5dd5dcc31eb20bb4bf6b38dea6f",
+   "filename": "examples/basic/simple_queries.py",
+   "line": 16
+  },
+  {
+   "uid": "3815925394:csrc/cktile_gemm_a8w8_bpreshuffle/gemm_a8w8_bpreshuffle_cktile_common.py:44",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/ROCm/aiter",
+   "pr_id": 3815925394,
+   "sha": "b08834e9a8f71abd6cdaf4f056dcad2e5de0ed1e",
+   "filename": "csrc/cktile_gemm_a8w8_bpreshuffle/gemm_a8w8_bpreshuffle_cktile_common.py",
+   "line": 44
+  },
+  {
+   "uid": "3762437427:student_clap/models/build_student_onnx.py:32",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/NeptuneHub/AudioMuse-AI",
+   "pr_id": 3762437427,
+   "sha": "94e23748a484fc53cf99df91c8904927635b056d",
+   "filename": "student_clap/models/build_student_onnx.py",
+   "line": 32
+  },
+  {
+   "uid": "3391794880:hydragnn/models/InteratomicPotential.py:290",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/ORNL/HydraGNN",
+   "pr_id": 3391794880,
+   "sha": "9a4d75af5328d2bdfa309dfcfda0d594f1011bed",
+   "filename": "hydragnn/models/InteratomicPotential.py",
+   "line": 290
+  },
+  {
+   "uid": "3243515403:api_app/api/routes/serialization_helpers.py:29",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/microsoft/AzureTRE",
+   "pr_id": 3243515403,
+   "sha": "835770845f3ae6f34a346643c39762b711822824",
+   "filename": "api_app/api/routes/serialization_helpers.py",
+   "line": 29
+  },
+  {
+   "uid": "3368061762:backend/app/alembic/versions/a1b2c3d4e5f6_add_password_reset_tokens_table.py:21",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/endurain-project/endurain",
+   "pr_id": 3368061762,
+   "sha": "dbbafa3e2aa82d26e35dfc44a2f9f6d7edbbf88c",
+   "filename": "backend/app/alembic/versions/a1b2c3d4e5f6_add_password_reset_tokens_table.py",
+   "line": 21
+  },
+  {
+   "uid": "4032668765:scripts/migrate_db.py:239",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/PKUHPC/CraneSched",
+   "pr_id": 4032668765,
+   "sha": "200015e46c0958a6a661948140a7ee186c380f44",
+   "filename": "scripts/migrate_db.py",
+   "line": 239
+  },
+  {
+   "uid": "4111706101:src/codext/crypto/polybius.py:56",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/dhondta/python-codext",
+   "pr_id": 4111706101,
+   "sha": "ba6d2c9e79dc642885fbaa40899be36b65612b87",
+   "filename": "src/codext/crypto/polybius.py",
+   "line": 56
+  },
+  {
+   "uid": "3633425268:besser/utilities/web_modeling_editor/backend/services/converters/json_to_buml/gui_processors/error_handler.py:21",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/BESSER-PEARL/BESSER",
+   "pr_id": 3633425268,
+   "sha": "4e4bb0312a7fda6cb338499a5b9e3c45f37ded08",
+   "filename": "besser/utilities/web_modeling_editor/backend/services/converters/json_to_buml/gui_processors/error_handler.py",
+   "line": 21
+  },
+  {
+   "uid": "3528088969:examples/17_gemm_one_shot_all_reduce_pc/matmul_wrapper.py:37",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/ROCm/iris",
+   "pr_id": 3528088969,
+   "sha": "4e5d5cd64a7982108c4e41c6a3980bd80d6c48fd",
+   "filename": "examples/17_gemm_one_shot_all_reduce_pc/matmul_wrapper.py",
+   "line": 37
+  },
+  {
+   "uid": "3338542756:homeassistant/components/compit/__init__.py:17",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/home-assistant/core",
+   "pr_id": 3338542756,
+   "sha": "2047d25a25494fb083da6083bb19f3bde51c04c5",
+   "filename": "homeassistant/components/compit/__init__.py",
+   "line": 17
+  },
+  {
+   "uid": "3485208026:tests/verifiers/benchmark_sql_utils.py:90",
+   "agent": "Copilot",
+   "repo": "https://api.github.com/repos/mabel-dev/opteryx",
+   "pr_id": 3485208026,
+   "sha": "ff670e2daf6589b8c3de2cb9662e90c8c9c0caa5",
+   "filename": "tests/verifiers/benchmark_sql_utils.py",
+   "line": 90
+  }
+ ]
+}

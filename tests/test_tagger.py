@@ -44,8 +44,8 @@ def test_run_llm_caches_verified_verdicts_and_merges_them(tmp_path, monkeypatch)
         def available(self): return True
         def generate(self, system, prompt, schema, fast=False):
             calls.append(fast)
-            assert "m.py::f" in prompt and "sorting (0.40)" in prompt
-            return {"functions": [{"id": "m.py::f", "concepts": [
+            assert "function id: f1" in prompt and "sorting (0.40)" in prompt
+            return {"functions": [{"id": "f1", "concepts": [
                 {"concept": "sorting", "line": 12, "code": "sorted(data"},
                 {"concept": "regex", "line": 12, "code": "re.match"}]}]}, {"input_tokens": 5, "output_tokens": 3, "model": "m"}
 
