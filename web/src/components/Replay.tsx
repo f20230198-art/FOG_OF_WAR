@@ -145,6 +145,8 @@ function caption(s: ReplayStep, name: (id: string | null) => string): React.Reac
 type Props = {
   tileId: string;
   call?: number;
+  /** open paused at this trace event instead of playing from the start */
+  startEvent?: number;
   rightInset: number;
   onClose: () => void;
   onPickCall: (call: number) => void;
@@ -152,7 +154,7 @@ type Props = {
   onOpenTile: (id: string) => void;
 };
 
-export function ReplayStage({ tileId, call, rightInset, onClose, onPickCall, onStep, onOpenTile }: Props) {
+export function ReplayStage({ tileId, call, startEvent, rightInset, onClose, onPickCall, onStep, onOpenTile }: Props) {
   const [data, setData] = useState<Replay | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
@@ -168,14 +170,16 @@ export function ReplayStage({ tileId, call, rightInset, onClose, onPickCall, onS
       .then((r) => {
         if (!live) return;
         setData(r);
-        setStep(0);
-        setPlaying(true);
+        const at = startEvent !== undefined ? r.steps.findIndex((s) => s.i === startEvent) : -1;
+        jumped.current = at >= 0;
+        setStep(Math.max(0, at));
+        setPlaying(at < 0);
       })
       .catch((e: Error) => live && setError(e.message));
     return () => {
       live = false;
     };
-  }, [tileId, call]);
+  }, [tileId, call, startEvent]);
 
   const n = data?.steps.length ?? 0;
 

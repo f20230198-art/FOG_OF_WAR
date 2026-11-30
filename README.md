@@ -28,6 +28,8 @@ fog open <path-to-repo>                     # http://localhost:4242
 
 In the map, click a tile, then **Replay the run** under "Recorded calls": a dot travels through the functions that call actually ran, in recorded order, carrying the real arguments and return values. Space plays or pauses, the arrow keys step, and you can drag the timeline to scrub. Deep link: `http://localhost:4242/?tile=<function id>&replay=1`.
 
+**Explanations** need an Anthropic API key. Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` (`.env` is git-ignored), then press **Explain this function** in a tile's panel. Claude (`claude-opus-5-5`) explains the function from its code, call graph and one real recorded call. A checker then confirms every cited line number, code fragment, trace event and value. Anything that fails goes back to Claude for a fix, and whatever still fails is dropped and listed. Results are cached in `.fog/explanations/`, so each function is paid for once per code version.
+
 AI-written lines are detected from commit trailers (`Co-Authored-By:` naming Claude, Cursor, Codex, Copilot or Devin) and from known agent bot accounts.
 
 ## Web app development

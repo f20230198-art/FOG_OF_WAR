@@ -1,4 +1,4 @@
-import type { MapData, Replay, Stats, TileDetail } from "./types";
+import type { ExplanationResult, MapData, Replay, Stats, TileDetail } from "./types";
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -38,3 +38,17 @@ export const fetchReplay = (id: string, call?: number) =>
   fetch(`/api/replay?id=${encodeURIComponent(id)}${call !== undefined ? `&call=${call}` : ""}`, {
     cache: "no-store",
   }).then((r) => json<Replay>(r));
+
+/** Cached explanation only; resolves to null when there is none (never calls the LLM). */
+export const fetchExplanation = async (id: string): Promise<ExplanationResult | null> => {
+  const r = await fetch(`/api/explanation?id=${encodeURIComponent(id)}`, { cache: "no-store" });
+  if (r.status === 404) return null;
+  return json<ExplanationResult>(r);
+};
+
+export const explain = (id: string, refresh = false) =>
+  fetch("/api/explain", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id, refresh }),
+  }).then((r) => json<ExplanationResult>(r));

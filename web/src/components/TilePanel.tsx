@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { CodeBlock } from "./CodeBlock";
+import { Explanation } from "./Explanation";
 import { pct, primaryAgent, timeAgo } from "@/lib/format";
 import type { NodeRef, TileDetail } from "@/lib/types";
 
@@ -15,7 +16,7 @@ type Props = {
   onNavigate: (id: string) => void;
   onMarkUnderstood: () => void;
   onRestoreFog: () => void;
-  onReplay: (call?: number) => void;
+  onReplay: (call?: number, startEvent?: number) => void;
   activeLine: number | null;
 };
 
@@ -81,6 +82,9 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  const [marked, setMarked] = useState<{ lines: number[]; scroll: boolean } | null>(null);
+  useEffect(() => setMarked(null), [d?.id]);
+
   const commits = d ? Object.values(d.commits).sort((a, b) => (b.time ?? 0) - (a.time ?? 0)) : [];
   const verb = { return: "returned", yield: "yielded", raise: "raised" } as const;
 
@@ -127,8 +131,17 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
 
           <div className="journal-scroll flex-1 overflow-y-auto px-7 pb-8">
             {d.doc && <p className="mt-5 text-[14px] leading-relaxed text-paper/80">{d.doc}</p>}
-            <div className="mt-5">
-              <CodeBlock source={d.source} startLine={d.start} blame={d.blame} commits={d.commits} activeLine={activeLine} />
+            <SectionTitle note="every citation checked">Explanation</SectionTitle>
+            <Explanation
+              key={d.id}
+              tileId={d.id}
+              hasRun={!!d.trace && d.trace.calls > 0}
+              onLines={(lines, scroll) => setMarked(lines ? { lines, scroll: !!scroll } : null)}
+              onEvent={(call, ev) => onReplay(call, ev)}
+            />
+            <SectionTitle>Code</SectionTitle>
+            <div>
+              <CodeBlock source={d.source} startLine={d.start} blame={d.blame} commits={d.commits} activeLine={activeLine} marked={marked} />
               <p className="mt-2 flex items-center gap-2 text-[11.5px] text-dim">
                 <span className="inline-block h-3 w-[3px] bg-fog/60" /> AI-written line · hover the bar for its commit
               </p>

@@ -46,6 +46,15 @@ body {
   letter-spacing: 0.01em;
 }
 
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(400%);
+  }
+}
+
 .code-line:hover {
   background: rgba(231, 226, 216, 0.03);
 }

@@ -154,3 +154,22 @@ export type Replay = {
   edges: { from: string; to: string; count: number }[];
   steps: ReplayStep[];
 };
+
+export type Cited = { lines: number[]; code: string; events: number[]; values: { event: number; value: string }[] };
+
+export type ExplanationResult = {
+  fn: string;
+  trace: string | null;
+  call_event: number | null;
+  model: string;
+  effort: string;
+  created_at: number;
+  seconds: number;
+  explanation: {
+    summary: string;
+    steps: ({ title: string; text: string } & Cited)[];
+    example: { text: string; events: number[]; values: { event: number; value: string }[] };
+  };
+  verification: { checked: number; attempts: number; first_try_problems: string[]; dropped: string[] };
+  usage: { input_tokens: number; output_tokens: number };
+};

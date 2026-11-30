@@ -20,7 +20,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [highlight, setHighlight] = useState<Set<string>>(new Set());
-  const [replay, setReplay] = useState<{ id: string; call?: number } | null>(null);
+  const [replay, setReplay] = useState<{ id: string; call?: number; startEvent?: number } | null>(null);
   const [replayLine, setReplayLine] = useState<{ fn: string; line: number | null } | null>(null);
   const mapRef = useRef<FogMapHandle>(null);
 
@@ -164,7 +164,7 @@ export default function Home() {
           onNavigate={select}
           onMarkUnderstood={onMarkUnderstood}
           onRestoreFog={onRestoreFog}
-          onReplay={(call) => detail && setReplay({ id: detail.id, call })}
+          onReplay={(call, startEvent) => detail && setReplay({ id: detail.id, call, startEvent })}
           activeLine={replay && replayLine && detail && replayLine.fn === detail.id ? replayLine.line : null}
         />
 
@@ -172,6 +172,7 @@ export default function Home() {
           <ReplayStage
             tileId={replay.id}
             call={replay.call}
+            startEvent={replay.startEvent}
             rightInset={PANEL_WIDTH}
             onClose={() => setReplay(null)}
             onPickCall={(call) => setReplay({ id: replay.id, call })}
