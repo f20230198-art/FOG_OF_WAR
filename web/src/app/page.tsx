@@ -8,6 +8,7 @@ import { Onboarding } from "@/components/Onboarding";
 import { AgentProfile } from "@/components/AgentProfile";
 import { Constellation } from "@/components/Constellation";
 import { Legend, RecentChanges, TopBar } from "@/components/Chrome";
+import { ROUTES_WIDTH, Routes } from "@/components/Routes";
 import { fetchCommitTiles, fetchMap, fetchProfile, fetchPulse, fetchTile, markUnderstood, restoreFog } from "@/lib/api";
 import { layoutMap } from "@/lib/hexLayout";
 import type { MapData, Stats, TileDetail } from "@/lib/types";
@@ -29,6 +30,11 @@ export default function Home() {
   const [onboarding, setOnboarding] = useState(false);
   const [agent, setAgent] = useState(false);
   const [you, setYou] = useState(false);
+  const [routesOpen, setRoutesOpen] = useState(false);
+  const routeEntry = useRef<string | null>(null); // the open route, if any
+  const followRoute = useCallback((id: string | null) => {
+    routeEntry.current = id;
+  }, []);
 
   // First visit: onboarding, unless there is a profile or it was skipped this session.
   useEffect(() => {
@@ -39,7 +45,7 @@ export default function Home() {
   }, []);
 
   const reloadTile = useCallback(() => {
-    if (selected) fetchTile(selected).then(setDetail).catch(() => {});
+    if (selected) fetchTile(selected, routeEntry.current).then(setDetail).catch(() => {});
   }, [selected]);
 
   useEffect(() => {
@@ -60,6 +66,8 @@ export default function Home() {
     if (id && map.tiles.some((t) => t.id === id)) {
       select(id);
       if (q.get("replay")) setReplay({ id });
+    } else if (map.tiles.length) {
+      setRoutesOpen(true); // no tile asked for: begin where the code begins
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map]);
@@ -114,7 +122,7 @@ export default function Home() {
     setDetailError(null);
     if (!id) return;
     setLoading(true);
-    fetchTile(id)
+    fetchTile(id, routeEntry.current)
       .then((d) => setDetail(d))
       .catch((e: Error) => setDetailError(e.message))
       .finally(() => setLoading(false));
@@ -204,7 +212,14 @@ export default function Home() {
 
   return (
     <div className="flex h-full flex-col bg-ink">
-      <TopBar map={map} stats={stats} onProfile={() => setYou(true)} onAgent={() => setAgent(true)} />
+      <TopBar
+        map={map}
+        stats={stats}
+        onRoutes={() => setRoutesOpen((v) => !v)}
+        routesOpen={routesOpen}
+        onProfile={() => setYou(true)}
+        onAgent={() => setAgent(true)}
+      />
       {you && (
         <Constellation
           onClose={() => setYou(false)}
@@ -242,13 +257,16 @@ export default function Home() {
 
         {map && stats && (
           <div
-            className="pointer-events-none absolute bottom-5 left-5 z-10 flex items-end gap-4"
-            style={{ right: open ? PANEL_WIDTH + 20 : 20 }}
+            className="pointer-events-none absolute bottom-5 z-10 flex items-end gap-4"
+            style={{ left: routesOpen ? ROUTES_WIDTH + 20 : 20, right: open ? PANEL_WIDTH + 20 : 20 }}
           >
             <Legend stats={stats} authorship={map.authorship} />
-            <div className="min-w-0 flex-1">
-              <RecentChanges map={map} onPick={pickCommit} />
-            </div>
+            {/* with a route and a tile both open, the strip would be squeezed to nothing: the route is the focus */}
+            {!(routesOpen && open) && (
+              <div className="min-w-0 flex-1">
+                <RecentChanges map={map} onPick={pickCommit} />
+              </div>
+            )}
           </div>
         )}
 
@@ -266,6 +284,18 @@ export default function Home() {
               <p className="mt-4 font-mono text-[13px] text-dim">fog init &lt;repo&gt; &amp;&amp; fog open &lt;repo&gt;</p>
             </div>
           </div>
+        )}
+
+        {map && map.tiles.length > 0 && (
+          <Routes
+            open={routesOpen}
+            selectedId={selected}
+            version={`${map.scanned_at}:${fogged.size}`}
+            onClose={() => setRoutesOpen(false)}
+            onSelect={select}
+            onHighlight={setHighlight}
+            onEntry={followRoute}
+          />
         )}
 
         <TilePanel

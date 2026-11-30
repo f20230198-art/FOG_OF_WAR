@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import agent_profile, concepts, explainer, learner, llm, questions, replay, store, whatif
+from . import agent_profile, concepts, explainer, learner, llm, questions, replay, routes, store, whatif
 from .graph import FOG_THRESHOLD, debt_stats, is_fogged, is_understood, source_hash
 
 WEB_DIR = Path(os.environ.get("FOG_WEB_DIR", Path(__file__).resolve().parent.parent / "web" / "out"))
@@ -207,7 +207,8 @@ def create_app(repo: Path) -> FastAPI:
         }
 
     @app.get("/api/tile")
-    def get_tile(id: str):
+    def get_tile(id: str, entry: str | None = None):
+        """`entry`: the route the reader has open, so "how the program gets here" follows it."""
         g = graph()
         idx = index(g)
         f = idx["fn"].get(id)
@@ -255,6 +256,8 @@ def create_app(repo: Path) -> FastAPI:
                                for c in learner.projection(concept_ids(f), 4)],
             "concepts_checked": f.get("concepts_checked", False),
             "trace_stale": trace_stale(f),
+            "route": [ref(nid) for nid in routes.path_to(g, repo, id, prefer=entry)],
+            "origin": routes.origin(f, commits),
             "callers": sorted(callers.values(), key=lambda c: (-c["traced"], c["id"])),
             "callees": sorted(callees.values(), key=lambda c: (-c["traced"], c["id"])),
             "trace": {"id": tr["id"], "calls": tr["functions"].get(id, 0), "samples": samples,
@@ -596,6 +599,23 @@ def create_app(repo: Path) -> FastAPI:
             raise HTTPException(404, "Commit not in the current blame")
         tiles = [f["id"] for f in g["functions"] if any(r[2] == sha for r in f.get("blame", []))]
         return {"commit": c, "tiles": tiles}
+
+    @app.get("/api/routes")
+    def get_routes():
+        """Where the code starts: entry points, each with how much of its route is under fog."""
+        g = graph()
+        u = understood()
+        found = routes.entries(g, repo, lambda f: is_fogged(f, u))
+        return {"entries": [{k: v for k, v in e.items() if k != "tree"} for e in found]}
+
+    @app.get("/api/route")
+    def get_route(id: str):
+        """The call tree below one entry point, in call order."""
+        g = graph()
+        if id not in index(g)["fn"]:
+            raise HTTPException(404, "No such tile")
+        u = understood()
+        return {"id": id, "tree": routes.tree_for(g, id, lambda f: is_fogged(f, u))}
 
     @app.post("/api/understood")
     def mark_understood(body: TileRef):

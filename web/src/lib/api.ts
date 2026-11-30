@@ -8,6 +8,8 @@ import type {
   Profile,
   ProfileResponse,
   Replay,
+  RouteEntry,
+  RouteNode,
   Stats,
   TileDetail,
   WhatIfOptions,
@@ -28,8 +30,11 @@ async function json<T>(res: Response): Promise<T> {
 
 export const fetchMap = () => fetch("/api/map", { cache: "no-store" }).then((r) => json<MapData>(r));
 
-export const fetchTile = (id: string) =>
-  fetch(`/api/tile?id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => json<TileDetail>(r));
+/** `entry`: the open route, so the tile's "how the program gets here" follows it. */
+export const fetchTile = (id: string, entry?: string | null) =>
+  fetch(`/api/tile?id=${encodeURIComponent(id)}${entry ? `&entry=${encodeURIComponent(entry)}` : ""}`, {
+    cache: "no-store",
+  }).then((r) => json<TileDetail>(r));
 
 export const fetchCommitTiles = (sha: string) =>
   fetch(`/api/commit?sha=${encodeURIComponent(sha)}`, { cache: "no-store" }).then((r) =>
@@ -108,6 +113,14 @@ export const writeAgentProfile = () => fetch("/api/agent-profile", { method: "PO
 
 export const removeAgentProfile = () =>
   fetch("/api/agent-profile", { method: "DELETE" }).then((r) => json<{ present: boolean }>(r));
+
+export const fetchRoutes = () =>
+  fetch("/api/routes", { cache: "no-store" }).then((r) => json<{ entries: RouteEntry[] }>(r));
+
+export const fetchRoute = (id: string) =>
+  fetch(`/api/route?id=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) =>
+    json<{ id: string; tree: RouteNode[] }>(r),
+  );
 
 export const fetchPulse = () =>
   fetch("/api/pulse", { cache: "no-store" }).then((r) => json<{ graph: number; state: number }>(r));

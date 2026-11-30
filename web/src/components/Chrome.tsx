@@ -27,14 +27,29 @@ function useTicking(value: number, ms = 800): number {
   return shown;
 }
 
+/** The program a recorded run started: `python -m pytest -q` -> "pytest", `python app.py` -> "app.py". */
+function runName(cmd: string[]): string {
+  const base = (s: string) => s.split(/[\\/]/).pop() ?? s;
+  const head = base(cmd[0] ?? "").replace(/\.exe$/i, "");
+  if (/^python(\d(\.\d+)?)?$|^py$/i.test(head)) {
+    if (cmd[1] === "-m" && cmd[2]) return cmd[2];
+    if (cmd[1] && !cmd[1].startsWith("-")) return base(cmd[1]);
+  }
+  return head || cmd.join(" ");
+}
+
 export function TopBar({
   map,
   stats,
+  onRoutes,
+  routesOpen,
   onProfile,
   onAgent,
 }: {
   map: MapData | null;
   stats: Stats | null;
+  onRoutes: () => void;
+  routesOpen: boolean;
   onProfile: () => void;
   onAgent: () => void;
 }) {
@@ -43,6 +58,15 @@ export function TopBar({
     <header className="relative z-30 flex h-14 shrink-0 items-center justify-between gap-4 whitespace-nowrap border-b border-line bg-ink px-4 sm:gap-6 sm:px-6">
       <div className="flex shrink-0 items-baseline gap-6">
         <h1 className="font-map text-[16px] font-semibold lowercase leading-none tracking-[0.26em] text-paper">Fog of War</h1>
+        <button
+          onClick={onRoutes}
+          aria-pressed={routesOpen}
+          className={`relative text-[13px] after:absolute after:inset-x-0 after:-bottom-[19px] after:h-[2px] after:transition-colors ${
+            routesOpen ? "text-paper after:bg-amber" : "text-fog after:bg-transparent hover:text-paper"
+          }`}
+        >
+          Start here
+        </button>
         <button onClick={onProfile} className="text-[13px] text-fog hover:text-paper">
           Your profile
         </button>
@@ -56,20 +80,29 @@ export function TopBar({
             className="hidden min-w-0 truncate text-dim xl:inline"
             title={map.trace ? map.trace.command.join(" ") : undefined}
           >
-            {map.trace
-              ? `recorded run: ${map.trace.command.join(" ")} · ${map.trace.event_count} events`
-              : "no recorded run yet"}
+            {map.trace ? (
+              <>
+                recorded run <span className="text-fog">{runName(map.trace.command)}</span> ·{" "}
+                <span className="tabular-nums">{map.trace.event_count.toLocaleString()}</span> events
+              </>
+            ) : (
+              "no recorded run yet"
+            )}
           </span>
-          <div className="flex shrink-0 items-center gap-3">
-            <span className="hidden text-fog sm:inline">
-              {map.repo.name}
-              {map.repo.branch ? <span className="text-dim"> · {map.repo.branch}</span> : null}
-            </span>
-            <span className="hidden text-line sm:inline">|</span>
+          <span className="hidden text-fog lg:inline">
+            {map.repo.name}
+            {map.repo.branch ? <span className="text-dim"> · {map.repo.branch}</span> : null}
+          </span>
+          <div className="flex shrink-0 items-center gap-3 border-l border-line pl-6">
             <span className="hidden text-fog sm:inline">comprehension debt</span>
-            <span className="w-16 text-right font-mono text-[17px] tabular-nums text-paper">{(debt * 100).toFixed(1)}%</span>
-            <span className="relative hidden h-1.5 w-28 bg-ink-3 sm:inline-block" aria-hidden>
-              <span className="absolute inset-y-0 left-0 bg-fog" style={{ width: `${debt * 100}%` }} />
+            <span className="w-[4.5rem] text-right font-mono text-[20px] font-medium tabular-nums leading-none text-paper">
+              {(debt * 100).toFixed(1)}%
+            </span>
+            <span className="relative hidden h-2 w-28 bg-ink-3 sm:inline-block" aria-hidden>
+              <span className="absolute inset-y-0 left-0 bg-fog/80" style={{ width: `${debt * 100}%` }} />
+              {[25, 50, 75].map((t) => (
+                <span key={t} className="absolute inset-y-0 w-px bg-ink" style={{ left: `${t}%` }} />
+              ))}
             </span>
           </div>
         </div>

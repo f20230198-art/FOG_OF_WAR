@@ -67,6 +67,72 @@ function RefList({ items, empty, onNavigate }: { items: NodeRef[]; empty: string
   );
 }
 
+/** How the program reaches this function, and the commit it was built in. */
+function WhereItFits({ d, onNavigate }: { d: TileDetail; onNavigate: (id: string) => void }) {
+  if (d.route === undefined && d.origin === undefined) return null; // an older server
+  const route = d.route ?? [];
+  const o = d.origin;
+  return (
+    <>
+      <SectionTitle>Where it fits</SectionTitle>
+      <div className="space-y-3 text-[13px]">
+        <div>
+          <div className="mb-1.5 text-[12px] text-dim">How the program gets here</div>
+          {route.length > 1 ? (
+            <ol className="relative">
+              {/* the route: one line from the starting point down to this function */}
+              <span aria-hidden className="absolute bottom-3.5 left-[4.5px] top-3.5 w-px bg-fog/35" />
+              {route.map((r, i) => {
+                const here = i === route.length - 1;
+                return (
+                  <li key={r.id} className="relative">
+                    <button
+                      onClick={() => !here && r.on_map && onNavigate(r.id)}
+                      disabled={here || !r.on_map}
+                      title={here ? undefined : `Open ${r.name}`}
+                      className="group flex w-full items-center gap-3 py-[5px] text-left enabled:cursor-pointer disabled:cursor-default"
+                    >
+                      <span className="relative z-10 bg-ink-2 py-0.5">
+                        <HexGlyph lit={!r.fogged} size={10} />
+                      </span>
+                      <span
+                        className={`min-w-0 truncate font-mono text-[12.5px] ${
+                          here ? "text-amber" : "text-paper group-enabled:group-hover:underline group-enabled:group-hover:underline-offset-4"
+                        }`}
+                      >
+                        {r.name.replace(/\.<locals>\./g, " › ")}
+                      </span>
+                      <span className="ml-auto shrink-0 text-[11.5px] text-dim">
+                        {here ? "you are here" : i === 0 ? "starts here" : r.file.split("/").pop()}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : route.length === 1 ? (
+            <p className="text-fog">This is a starting point: the program begins here, and nothing in the repo calls it.</p>
+          ) : (
+            <p className="text-fog">
+              No starting point reaches it in the code. It is called indirectly (an override, a callback, a lookup table) or only by tests.
+            </p>
+          )}
+        </div>
+        {o && (
+          <div>
+            <div className="mb-1 text-[12px] text-dim">Why it was built</div>
+            <p className="text-paper">{o.summary}</p>
+            <p className="mt-0.5 text-[12px] text-fog">
+              <span className="font-mono">{o.short}</span> · {o.ai && o.agent ? `${o.agent} with ${o.author}` : o.author}
+              {o.time ? ` · ${timeAgo(o.time)}` : ""} · first wrote {o.lines} of its {d.total_lines} lines
+            </p>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
 function Byline({ d }: { d: TileDetail }) {
   const agent = primaryAgent(d.agents);
   const human = d.authors[0]?.name;
@@ -109,19 +175,21 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
       {error && <p className="p-8 text-sm text-fog">{error}</p>}
       {d && (
         <>
-          <header className="border-b border-line px-7 pb-5 pt-5">
-            <div className="flex items-center justify-between gap-4">
-              <span className="truncate font-mono text-[12px] text-fog">
-                {d.file}:{d.lineno}
-              </span>
-              <button onClick={onClose} aria-label="Close" className="-mr-2 p-2 text-fog hover:text-paper">
+          <header className="border-b border-line px-7 pb-5 pt-6">
+            <div className="flex items-start justify-between gap-4">
+              <h2 className="min-w-0 break-words text-[26px] font-semibold leading-[1.15] tracking-[-0.01em] text-paper">
+                {d.qualname.replace(/\.<locals>\./g, " › ")}
+              </h2>
+              <button onClick={onClose} aria-label="Close" className="-mr-2 -mt-1 shrink-0 p-2 text-fog hover:text-paper">
                 <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
                   <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.4" />
                 </svg>
               </button>
             </div>
-            <h2 className="mt-1.5 break-words text-[26px] font-semibold leading-[1.15] tracking-[-0.01em] text-paper">{d.qualname.replace(/\.<locals>\./g, " › ")}</h2>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-fog">
+            <div className="mt-1.5 truncate font-mono text-[12px] text-dim" title={`${d.file}:${d.lineno}`}>
+              {d.file}:{d.lineno}
+            </div>
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-fog">
               <Byline d={d} />
               <span className="text-line">|</span>
               {d.fogged ? (
@@ -175,6 +243,7 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
               </>
             )}
             {d.doc && <p className="mt-5 max-w-[68ch] text-[15px] leading-relaxed text-paper/85">{d.doc}</p>}
+            <WhereItFits d={d} onNavigate={onNavigate} />
             <SectionTitle>Explanation</SectionTitle>
             <Explanation
               key={d.id}

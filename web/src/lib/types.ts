@@ -113,6 +113,45 @@ export type TileDetail = {
   concept_scores?: ConceptScore[];
   concepts_checked?: boolean;
   trace_stale?: boolean;
+  /** shortest call path from an entry point down to this function (entry first); [] when nothing reaches it */
+  route?: { id: string; name: string; file: string; on_map: boolean; fogged: boolean }[];
+  /** the commit that first wrote any line still in this function */
+  origin?: {
+    sha: string;
+    short: string;
+    summary: string;
+    author: string;
+    time: number | null;
+    ai: boolean;
+    agent: string | null;
+    lines: number;
+  } | null;
+};
+
+export type RouteKind = "command" | "web" | "tool" | "root";
+
+/** A place the code starts (fogofwar/routes.py). */
+export type RouteEntry = {
+  id: string;
+  kind: RouteKind;
+  label: string;
+  file: string;
+  line: number;
+  doc: string | null;
+  reach: number;
+  fogged: number;
+};
+
+/** One row of a route outline, depth-first in call order. `seen` rows repeat a function shown above. */
+export type RouteNode = {
+  id: string;
+  name: string;
+  file: string;
+  depth: number;
+  line: number | null;
+  parent: string | null;
+  fogged: boolean;
+  seen: boolean;
 };
 
 export type ReplayStep = {
