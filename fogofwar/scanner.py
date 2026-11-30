@@ -17,6 +17,8 @@ import ast
 import os
 import subprocess
 from dataclasses import dataclass, field
+
+from . import concepts
 from pathlib import Path, PurePosixPath
 
 EXCLUDED_DIRS = {
@@ -452,6 +454,11 @@ def scan(root: Path) -> dict:
             edges.setdefault((f.id, target), []).append(line)
         lines = r.by_file[f.file].lines
         own = _own_lines(lines, f.start, f.end, f.nested_spans)
+        bindings = dict(r.by_file[f.file].bindings)
+        for anc in f.scope_chain + [f.id]:
+            bindings.update(funcs[anc].local_imports)
+        tags = concepts.tag(f.node, f.decorators, bindings, is_method=f.kind == "method",
+                            self_recursive=any(t == f.id for t, _ in resolved))
         out_funcs.append({
             "id": f.id, "file": f.file, "module": f.module, "qualname": f.qualname, "name": f.name,
             "kind": f.kind, "async": f.is_async, "class": f.class_id,
@@ -461,6 +468,7 @@ def scan(root: Path) -> dict:
             "own_lines": own,
             "calls": sorted({t for t, _ in resolved}),
             "unresolved_calls": sorted(set(unresolved))[:40],
+            "concepts": tags,
         })
 
     out_classes = [{

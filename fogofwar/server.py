@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import explainer, questions, replay, store
+from . import concepts, explainer, learner, questions, replay, store
 from .graph import FOG_THRESHOLD, debt_stats, is_fogged, is_understood, source_hash
 
 WEB_DIR = Path(os.environ.get("FOG_WEB_DIR", Path(__file__).resolve().parent.parent / "web" / "out"))
@@ -59,6 +59,25 @@ class ClearRequest(BaseModel):
     id: str
     answers: dict[str, int]
     round: int = 0
+
+
+class ProfileRequest(BaseModel):
+    experience: str
+    strong: list[str] = []
+    weak: list[str] = []
+    new: list[str] = []
+    style: str = "code-first"
+    depth: str = "full"
+
+
+class CalibrationAnswer(BaseModel):
+    id: str
+    qid: str
+    choice: int
+
+
+class CalibrationRequest(BaseModel):
+    answers: list[CalibrationAnswer]
 
 
 class ExplainRequest(BaseModel):
@@ -255,12 +274,31 @@ def create_app(repo: Path) -> FastAPI:
             raise HTTPException(404, "No such tile")
         tr = latest_trace()
         trace_id, call_event = explainer.resolve_call(f, tr, call)
-        return f, idx, tr, explainer.cache_path(repo, explainer.cache_key(f, trace_id, call_event))
+        reader = reader_for(f)
+        return f, idx, tr, reader, explainer.cache_path(repo, explainer.cache_key(f, trace_id, call_event, reader))
+
+    def reader_for(f: dict) -> dict | None:
+        """Coarse view of the learner for the explainer: it changes only when a concept
+        crosses a band, so explanations are not regenerated after every answer."""
+        profile = learner.load_profile()
+        if not profile:
+            return None
+        mastery = learner.load_mastery()
+        known, learning = [], []
+        for cid in concept_ids(f):
+            c = concepts.BY_ID.get(cid)
+            p = learner.p_known(cid, profile, mastery)
+            if c and p >= learner.THRESHOLD:
+                known.append(c.label)
+            elif c and p < 0.4:
+                learning.append(c.label)
+        return {"experience": profile.get("experience"), "style": profile.get("style"),
+                "depth": profile.get("depth"), "known": known, "learning": learning}
 
     @app.get("/api/explanation")
     def get_explanation(id: str, call: int | None = None):
         """A cached explanation, if one exists for this exact code and recorded run. Never calls the LLM."""
-        _, _, _, path = explain_target(id, call)
+        _, _, _, _, path = explain_target(id, call)
         data = cache.get(path)
         if data is None:
             raise HTTPException(404, "Not explained yet")
@@ -268,13 +306,13 @@ def create_app(repo: Path) -> FastAPI:
 
     @app.post("/api/explain")
     def post_explain(body: ExplainRequest):
-        f, idx, tr, path = explain_target(body.id, body.call)
+        f, idx, tr, reader, path = explain_target(body.id, body.call)
         if not body.refresh:
             data = cache.get(path)
             if data is not None:
                 return data
         try:
-            data = explainer.explain(f, idx, tr, body.call)
+            data = explainer.explain(f, idx, tr, body.call, reader)
         except explainer.ExplainError as e:
             raise HTTPException(502, str(e))
         store.write_json(path, data)
@@ -288,12 +326,18 @@ def create_app(repo: Path) -> FastAPI:
             raise HTTPException(404, "No such tile")
         return g, f, questions.make_check(f, idx, latest_trace(), round)
 
+    def concept_ids(f: dict) -> list[str]:
+        return [c["id"] for c in f.get("concepts", [])]
+
     @app.get("/api/check")
     def get_check(id: str, round: int = 0):
-        _, _, chk = check_for(id, round)
+        _, f, chk = check_for(id, round)
+        n_opts = len(chk["questions"][0]["options"]) if chk["questions"] else 4
         return {**{k: chk.get(k) for k in ("available", "reason", "trace", "round", "pool")},
                 "predict": questions.public(chk["predict"]),
-                "questions": [questions.public(q) for q in chk["questions"]]}
+                "questions": [questions.public(q) for q in chk["questions"]],
+                "concepts": learner.projection(concept_ids(f), n_opts),
+                "threshold": learner.THRESHOLD}
 
     @app.post("/api/answer")
     def post_answer(body: AnswerRequest):
@@ -301,12 +345,14 @@ def create_app(repo: Path) -> FastAPI:
         res = questions.grade(chk, body.qid, body.choice)
         if res is None:
             raise HTTPException(404, "Unknown question (the code or the recorded run changed). Reload the check.")
+        q = next(x for x in ([chk["predict"]] if chk["predict"] else []) + chk["questions"] if x["qid"] == body.qid)
+        changes = learner.observe(concept_ids(f), res["correct"], len(q["options"]), source="check", fn=f["id"])
         store.append_jsonl(store.answers_path(repo), {
             "t": int(time.time()), "fn": f["id"], "qid": body.qid, "kind": res["kind"],
             "predict": res["predict"], "correct": res["correct"], "trace": chk["trace"],
-            "source_hash": source_hash(f),
+            "source_hash": source_hash(f), "concepts": concept_ids(f),
         })
-        return res
+        return {**res, "concepts": changes}
 
     @app.post("/api/clear")
     def post_clear(body: ClearRequest):
@@ -315,13 +361,105 @@ def create_app(repo: Path) -> FastAPI:
             raise HTTPException(400, chk["reason"])
         results = [questions.grade(chk, q["qid"], body.answers.get(q["qid"], -1)) for q in chk["questions"]]
         if not all(r and r["correct"] for r in results):
-            return {"cleared": False, "stats": debt_stats(g, understood())}
+            return {"cleared": False, "reason": "answers", "stats": debt_stats(g, understood())}
+        low = learner.below_threshold(concept_ids(f))
+        if low:
+            # PRD: a tile clears only when every concept it uses is above the threshold
+            return {"cleared": False, "reason": "concepts", "below": low, "threshold": learner.THRESHOLD,
+                    "stats": debt_stats(g, understood())}
         with lock:
             state = store.load_state(repo)
             state["understood"][f["id"]] = {"at": int(time.time()), "source_hash": source_hash(f), "via": "check",
                                             "trace": chk["trace"]}
             store.save_state(repo, state)
         return {"cleared": True, "stats": debt_stats(g, state["understood"])}
+
+    # ------------------------------------------------------------ you: profile, calibration
+    @app.get("/api/profile")
+    def get_profile():
+        g = graph()
+        in_repo: dict[str, int] = {}
+        for f in g["functions"]:
+            for cid in concept_ids(f):
+                in_repo[cid] = in_repo.get(cid, 0) + 1
+        profile, mastery = learner.load_profile(), learner.load_mastery()
+        rows = []
+        for c in concepts.catalog():
+            m = mastery["concepts"].get(c["id"], {})
+            rows.append({**c, "p": round(learner.p_known(c["id"], profile, mastery), 3),
+                         "answers": m.get("n", 0), "correct": m.get("correct", 0), "in_repo": in_repo.get(c["id"], 0)})
+        return {"profile": profile, "concepts": rows, "threshold": learner.THRESHOLD}
+
+    @app.post("/api/profile")
+    def post_profile(body: ProfileRequest):
+        if body.experience not in learner.EXPERIENCE_PRIOR:
+            raise HTTPException(400, "experience must be student, junior, mid or senior")
+        known = {c.id for c in concepts.CATALOG}
+        prev = learner.load_profile() or {}
+        profile = {
+            "experience": body.experience,
+            "strong": [c for c in body.strong if c in known],
+            "weak": [c for c in body.weak if c in known],
+            "new": [c for c in body.new if c in known],
+            "style": body.style, "depth": body.depth,
+            "created_at": prev.get("created_at", int(time.time())), "updated_at": int(time.time()),
+            "calibrated": prev.get("calibrated", False),
+        }
+        learner.save_profile(profile)
+        return profile
+
+    def calibration_set() -> list[tuple[dict, dict]]:
+        """Six real questions from this repo's recorded run, spread over as many concepts as possible."""
+        g = graph()
+        idx = index(g)
+        tr = latest_trace()
+        pool = []
+        for f in sorted(g["functions"], key=lambda f: (f["file"].startswith("tests/"), f["id"])):
+            if not concept_ids(f):
+                continue
+            chk = questions.make_check(f, idx, tr)
+            if chk["available"]:
+                q = next((x for x in chk["questions"] if x["kind"] in ("return", "branch")), chk["questions"][0])
+                pool.append((f, q))
+        chosen: list[tuple[dict, dict]] = []
+        covered: set[str] = set()
+        while pool and len(chosen) < 6:
+            f, q = max(pool, key=lambda fq: (len(set(concept_ids(fq[0])) - covered), fq[1]["kind"] == "branch"))
+            pool.remove((f, q))
+            chosen.append((f, q))
+            covered |= set(concept_ids(f))
+        return chosen
+
+    @app.get("/api/calibration")
+    def get_calibration():
+        out = []
+        for f, q in calibration_set():
+            labels = [concepts.BY_ID[c].label for c in concept_ids(f) if c in concepts.BY_ID]
+            out.append({**questions.public(q), "fn": f["id"], "file": f["file"], "concepts": labels})
+        return {"questions": out}
+
+    @app.post("/api/calibration")
+    def post_calibration(body: CalibrationRequest):
+        g = graph()
+        idx = index(g)
+        tr = latest_trace()
+        results = []
+        for a in body.answers:
+            f = idx["fn"].get(a.id)
+            if f is None:
+                continue
+            chk = questions.make_check(f, idx, tr)
+            res = questions.grade(chk, a.qid, a.choice)
+            if res is None:
+                continue
+            q = next(x for x in ([chk["predict"]] if chk["predict"] else []) + chk["questions"] if x["qid"] == a.qid)
+            changes = learner.observe(concept_ids(f), res["correct"], len(q["options"]), source="calibration", fn=f["id"])
+            results.append({**res, "fn": f["id"], "concepts": changes})
+        profile = learner.load_profile()
+        if profile is not None:
+            profile["calibrated"] = True
+            learner.save_profile(profile)
+        return {"results": results}
 
     @app.get("/api/commit")
     def get_commit(sha: str):

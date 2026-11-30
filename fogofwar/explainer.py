@@ -87,7 +87,8 @@ Rules:
 - Quote values character for character from the run. Values longer than 80 characters were cut with a trailing ellipsis; quote the visible part.
 - Prefer the concrete over the general: "here `user_id` was `42`, so it calls `revoke_all`" beats "it handles the user".
 - If the run never reached a branch, say that instead of guessing what would happen there.
-- Write plainly. No hype, no filler, no headings or bullet lists inside text. Put code and values in backticks."""
+- Write plainly. No hype, no filler, no headings or bullet lists inside text. Put code and values in backticks.
+- If a <reader> block is present, write for that person: skip the basics of what they already know, spend your words on what they are still learning, and follow their preferred style and depth. Personalising never relaxes the citation rules."""
 
 
 class ExplainError(Exception):
@@ -110,7 +111,29 @@ def resolve_call(fn: dict, trace: dict | None, call: int | None) -> tuple[str | 
     return trace["id"], (call if call is not None else replay_mod.choose_call(calls))
 
 
-def build_context(fn: dict, graph_index: dict, trace: dict | None, call: int | None) -> dict:
+STYLE_HINT = {
+    "analogy-first": "open each tricky step with a short everyday analogy, then tie it to the exact code",
+    "visual-first": "describe each step as a movement through the functions, the way the replay animates it",
+    "code-first": "lead with the code itself; keep prose minimal",
+}
+
+
+def reader_block(reader: dict) -> str:
+    """Who is reading, from the learner model (PRD section 8)."""
+    lines = [f"experience: {reader.get('experience', 'unknown')}"]
+    if reader.get("style"):
+        lines.append(f"prefers: {reader['style']} ({STYLE_HINT.get(reader['style'], '')})")
+    if reader.get("depth") == "gist":
+        lines.append("wants: the gist, at most 3 steps")
+    if reader.get("known"):
+        lines.append("already knows, so do not explain the basics of: " + ", ".join(reader["known"]))
+    if reader.get("learning"):
+        lines.append("is still learning, so explain carefully: " + ", ".join(reader["learning"]))
+    return "<reader>\n" + "\n".join(lines) + "\n</reader>\n\n"
+
+
+def build_context(fn: dict, graph_index: dict, trace: dict | None, call: int | None,
+                  reader: dict | None = None) -> dict:
     """Everything the explainer may cite, plus the prompt text that shows it."""
     lines = {fn["start"] + k: text for k, text in enumerate(fn["source"].split("\n"))}
     width = len(str(fn["end"]))
@@ -163,7 +186,8 @@ def build_context(fn: dict, graph_index: dict, trace: dict | None, call: int | N
         f"<calls>\n{chr(10).join(describe(c) for c in callees) or 'nothing else in this repo'}\n</calls>\n\n"
         f"<called_by>\n{chr(10).join(describe(c) for c in callers) or 'nothing in this repo'}\n</called_by>\n\n"
         f"<recorded_run>\n{run_text}\n</recorded_run>\n\n"
-        "Explain this function. Return JSON matching the schema."
+        + (reader_block(reader) if reader else "")
+        + "Explain this function. Return JSON matching the schema."
     )
     return {"lines": lines, "events": events, "prompt": prompt, "call_event": call_event,
             "trace_id": trace_id, "has_run": bool(events)}
@@ -317,8 +341,9 @@ def _call(anthropic, client, messages: list) -> tuple[dict, list, dict]:
     return json.loads(text), resp.content, {**usage, "model": resp.model}
 
 
-def explain(fn: dict, graph_index: dict, trace: dict | None, call: int | None = None) -> dict:
-    ctx = build_context(fn, graph_index, trace, call)
+def explain(fn: dict, graph_index: dict, trace: dict | None, call: int | None = None,
+            reader: dict | None = None) -> dict:
+    ctx = build_context(fn, graph_index, trace, call, reader)
     anthropic, client = _client()
     messages: list = [{"role": "user", "content": ctx["prompt"]}]
     attempts: list[dict] = []
@@ -384,8 +409,9 @@ def explain(fn: dict, graph_index: dict, trace: dict | None, call: int | None = 
 
 # ---------------------------------------------------------------- cache
 
-def cache_key(fn: dict, trace_id: str | None, call_event: int | None) -> str:
-    raw = json.dumps([PROMPT_VERSION, MODEL, EFFORT, fn["id"], fn["source"], trace_id, call_event])
+def cache_key(fn: dict, trace_id: str | None, call_event: int | None, reader: dict | None = None) -> str:
+    raw = json.dumps([PROMPT_VERSION, MODEL, EFFORT, fn["id"], fn["source"], trace_id, call_event, reader],
+                     sort_keys=True)
     return hashlib.sha1(raw.encode()).hexdigest()[:20]
 
 

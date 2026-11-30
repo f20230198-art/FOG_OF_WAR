@@ -27,3 +27,6 @@ web/next-env.d.ts
 .DS_Store
 Thumbs.db
 .vscode/
+
+# downloaded benchmark data
+.cache/
