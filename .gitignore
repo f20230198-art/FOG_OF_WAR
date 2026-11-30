@@ -1,0 +1,29 @@
+# Secrets: API keys live only in .env (never committed)
+.env
+.env.*
+!.env.example
+
+# Fog of War local data (profile, graph, traces) is private per developer
+.fog/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Web app
+node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+*.tsbuildinfo
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
