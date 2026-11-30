@@ -159,6 +159,16 @@ def create_app(repo: Path) -> FastAPI:
     def health():
         return {"ok": True, "repo": repo.name}
 
+    @app.get("/api/pulse")
+    def get_pulse():
+        """Cheap change marker the map polls: a rebuild (e.g. after Claude edits a file) or a clear changes it."""
+        def mt(p: Path) -> int:
+            try:
+                return p.stat().st_mtime_ns
+            except FileNotFoundError:
+                return 0
+        return {"graph": mt(store.graph_path(repo)), "state": mt(store.state_path(repo))}
+
     @app.get("/api/map")
     def get_map():
         g = graph()

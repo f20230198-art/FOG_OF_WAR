@@ -40,32 +40,35 @@ export function TopBar({
 }) {
   const debt = useTicking(stats?.debt ?? 0);
   return (
-    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between border-b border-line bg-ink px-6">
-      <div className="flex items-baseline gap-6">
+    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between gap-4 whitespace-nowrap border-b border-line bg-ink px-4 sm:gap-6 sm:px-6">
+      <div className="flex shrink-0 items-baseline gap-6">
         <h1 className="font-map text-[16px] font-semibold lowercase leading-none tracking-[0.26em] text-paper">Fog of War</h1>
         <button onClick={onProfile} className="text-[13px] text-fog hover:text-paper">
           Your profile
         </button>
-        <button onClick={onAgent} className="text-[13px] text-fog hover:text-paper">
+        <button onClick={onAgent} className="hidden text-[13px] text-fog hover:text-paper sm:inline">
           For Claude Code
         </button>
       </div>
       {map && stats && (
-        <div className="flex items-center gap-6 text-[13px]">
-          <span className="hidden text-dim md:inline">
+        <div className="flex min-w-0 items-center gap-6 text-[13px]">
+          <span
+            className="hidden min-w-0 truncate text-dim xl:inline"
+            title={map.trace ? map.trace.command.join(" ") : undefined}
+          >
             {map.trace
               ? `recorded run: ${map.trace.command.join(" ")} · ${map.trace.event_count} events`
               : "no recorded run yet"}
           </span>
-          <div className="flex items-center gap-3">
-            <span className="text-fog">
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="hidden text-fog sm:inline">
               {map.repo.name}
               {map.repo.branch ? <span className="text-dim"> · {map.repo.branch}</span> : null}
             </span>
-            <span className="text-line">|</span>
-            <span className="text-fog">comprehension debt</span>
+            <span className="hidden text-line sm:inline">|</span>
+            <span className="hidden text-fog sm:inline">comprehension debt</span>
             <span className="w-16 text-right font-mono text-[17px] tabular-nums text-paper">{(debt * 100).toFixed(1)}%</span>
-            <span className="relative h-1.5 w-28 bg-ink-3" aria-hidden>
+            <span className="relative hidden h-1.5 w-28 bg-ink-3 sm:inline-block" aria-hidden>
               <span className="absolute inset-y-0 left-0 bg-fog" style={{ width: `${debt * 100}%` }} />
             </span>
           </div>

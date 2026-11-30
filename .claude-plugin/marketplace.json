@@ -1,0 +1,16 @@
+{
+  "name": "fog-of-war",
+  "owner": {
+    "name": "Fog of War"
+  },
+  "metadata": {
+    "description": "Fog of War for Claude Code: see which code you actually understand."
+  },
+  "plugins": [
+    {
+      "name": "fog-of-war",
+      "source": "./plugin",
+      "description": "Fogs every function Claude Code writes until you show you understand it; /fog clears it from the terminal."
+    }
+  ]
+}

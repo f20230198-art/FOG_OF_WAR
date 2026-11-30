@@ -26,6 +26,23 @@ fog profile <path-to-repo> --write          # optional: tell Claude Code what yo
 fog open <path-to-repo>                     # http://localhost:4242
 ```
 
+### Claude Code plugin
+
+The plugin (`plugin/`) does two things:
+
+- **It fogs whatever Claude writes, as it writes it.** After every Edit, Write or MultiEdit on a Python file, a hook runs `fog hook`. It records the lines Claude wrote and rebuilds the map in the background, so Claude never waits. Fog rolls over the new code on the open map within a few seconds, before anything is committed. Uncommitted lines whose text matches what Claude wrote count as Claude's. Your own uncommitted edits stay lit, and after the commit the co-author trailer takes over.
+- **`/fog` clears fog from the terminal.** It picks the function Claude just wrote, or one you name, and asks the same questions as the web app, from the recorded run. Grading is done by `fog answer` and `fog clear`, not by the model, and the skill is told never to answer or hint for you.
+
+```bash
+# needs `fog` on PATH (install as above) and `fog init` in the repo you work on
+claude --plugin-dir ./plugin                                 # try it from this checkout
+# or install it from GitHub, inside Claude Code:
+/plugin marketplace add f20230198-art/FOG_OF_WAR
+/plugin install fog-of-war@fog-of-war
+```
+
+The same commands work without Claude: `fog status`, `fog check <tile>`, `fog answer <tile> <qid> <A-D>` and `fog clear <tile> <qid>=<A-D> <qid>=<A-D>`.
+
 `fog trace` runs the command with the same Python interpreter as `fog`, so the project's dependencies must be installed in that environment.
 
 In the map, click a tile, then **Replay the run** under "Recorded calls": a dot travels through the functions that call actually ran, in recorded order, carrying the real arguments and return values. Space plays or pauses, the arrow keys step, and you can drag the timeline to scrub. Deep link: `http://localhost:4242/?tile=<function id>&replay=1`.

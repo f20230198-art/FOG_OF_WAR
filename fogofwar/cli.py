@@ -1,8 +1,10 @@
-"""`fog` command line: init, trace, tag, profile, open."""
+"""`fog` command line: init, trace, tag, profile, open, and the Claude Code commands
+(hook, status, check, answer, clear)."""
 
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 from datetime import datetime
@@ -142,6 +144,57 @@ def cmd_profile(args: argparse.Namespace) -> int:
     return 0
 
 
+# ------------------------------------------------------------------ Claude Code: hook and /fog
+
+def _choice(s: str) -> int:
+    s = s.strip()
+    if len(s) == 1 and s.isalpha():
+        return ord(s.upper()) - ord("A")
+    return int(s)
+
+
+def _dump(data) -> None:
+    print(json.dumps(data, indent=1, ensure_ascii=False))
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    from . import hook
+    st = hook.status(_repo(args.path), args.limit)
+    if args.json:
+        _dump(st)
+        return 0
+    s = st["stats"]
+    print(f"{st['repo']}: comprehension debt {_pct(s['debt'])}, {s['fogged_tiles']} of {s['tiles']} functions under fog")
+    for r in st["fogged"]:
+        tag = "  just written by Claude" if r["just_written"] else ""
+        print(f"  {r['id']}  ({r['lines']} lines, {_pct(r['ai_fraction'])} AI){tag}")
+    if st["fogged_total"] > len(st["fogged"]):
+        print(f"  ... and {st['fogged_total'] - len(st['fogged'])} more")
+    return 0
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    from . import hook
+    _dump(hook.check(_repo(args.repo), args.tile, args.round))
+    return 0
+
+
+def cmd_answer(args: argparse.Namespace) -> int:
+    from . import hook
+    _dump(hook.answer(_repo(args.repo), args.tile, args.qid, _choice(args.choice), args.round))
+    return 0
+
+
+def cmd_clear(args: argparse.Namespace) -> int:
+    from . import hook
+    answers = {}
+    for a in args.answers:
+        qid, _, ch = a.partition("=")
+        answers[qid] = _choice(ch)
+    _dump(hook.clear(_repo(args.repo), args.tile, answers, args.round))
+    return 0
+
+
 # ------------------------------------------------------------------ open
 
 def cmd_open(args: argparse.Namespace) -> int:
@@ -186,6 +239,27 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--write", action="store_true", help="write or update the block in CLAUDE.md")
     g.add_argument("--remove", action="store_true", help="take the block out of CLAUDE.md")
 
+    p = sub.add_parser("hook", help="Claude Code PostToolUse hook: reads the event on stdin (used by the plugin)")
+    p = sub.add_parser("_rebuild")  # internal: the hook's background rebuild
+    p.add_argument("path")
+
+    p = sub.add_parser("status", help="debt and the fogged functions, newest Claude edits first")
+    p.add_argument("path", nargs="?", default=".")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--limit", type=int, default=10)
+    for name, hlp in (("check", "questions for one fogged function (no answers)"),
+                      ("answer", "grade one answer: fog answer <tile> <qid> <A|B|C|D>"),
+                      ("clear", "try to lift the fog: fog clear <tile> <qid>=<A..D> <qid>=<A..D>")):
+        p = sub.add_parser(name, help=hlp)
+        p.add_argument("tile")
+        if name == "answer":
+            p.add_argument("qid")
+            p.add_argument("choice")
+        if name == "clear":
+            p.add_argument("answers", nargs="+")
+        p.add_argument("--round", type=int, default=0)
+        p.add_argument("--repo", default=".")
+
     p = sub.add_parser("open", help="serve the map at http://localhost:4242")
     p.add_argument("path", nargs="?", default=".")
     p.add_argument("--port", type=int, default=4242)
@@ -201,6 +275,15 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_tag(args)
     if args.cmd == "profile":
         return cmd_profile(args)
+    if args.cmd == "hook":
+        from .hook import main_hook
+        return main_hook()
+    if args.cmd == "_rebuild":
+        from .hook import rebuild
+        rebuild(Path(args.path))
+        return 0
+    if args.cmd in ("status", "check", "answer", "clear"):
+        return {"status": cmd_status, "check": cmd_check, "answer": cmd_answer, "clear": cmd_clear}[args.cmd](args)
     return cmd_open(args)
 
 

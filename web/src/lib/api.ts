@@ -106,3 +106,6 @@ export const writeAgentProfile = () => fetch("/api/agent-profile", { method: "PO
 
 export const removeAgentProfile = () =>
   fetch("/api/agent-profile", { method: "DELETE" }).then((r) => json<{ present: boolean }>(r));
+
+export const fetchPulse = () =>
+  fetch("/api/pulse", { cache: "no-store" }).then((r) => json<{ graph: number; state: number }>(r));

@@ -7,7 +7,7 @@ import { ReplayStage } from "@/components/Replay";
 import { Onboarding } from "@/components/Onboarding";
 import { AgentProfile } from "@/components/AgentProfile";
 import { Legend, RecentChanges, TopBar } from "@/components/Chrome";
-import { fetchCommitTiles, fetchMap, fetchProfile, fetchTile, markUnderstood, restoreFog } from "@/lib/api";
+import { fetchCommitTiles, fetchMap, fetchProfile, fetchPulse, fetchTile, markUnderstood, restoreFog } from "@/lib/api";
 import { layoutMap } from "@/lib/hexLayout";
 import type { MapData, Stats, TileDetail } from "@/lib/types";
 
@@ -63,6 +63,49 @@ export default function Home() {
   }, [map]);
 
   const layout = useMemo(() => (map ? layoutMap(map.tiles, map.repo.name) : null), [map]);
+
+  // Live map: when the graph is rebuilt (the Claude Code hook after an edit) or fog is cleared elsewhere
+  // (/fog in the terminal), fog rolls in over new AI code and lifts from cleared tiles, without a reload.
+  const mapNow = useRef<MapData | null>(null);
+  const foggedNow = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    mapNow.current = map;
+    foggedNow.current = fogged;
+  }, [map, fogged]);
+  useEffect(() => {
+    let last: string | null = null;
+    let busyPoll = false;
+    const shape = (m: MapData) => m.tiles.map((t) => `${t.id}:${t.file}:${t.lines}`).join("|");
+    const tick = async () => {
+      if (busyPoll || document.hidden || !mapNow.current) return;
+      busyPoll = true;
+      try {
+        const p = await fetchPulse();
+        const sig = `${p.graph}:${p.state}`;
+        if (last === null) last = sig;
+        if (sig === last) return;
+        last = sig;
+        const m = await fetchMap();
+        const next = new Set(m.tiles.filter((t) => t.fogged).map((t) => t.id));
+        setStats(m.stats);
+        if (shape(m) !== shape(mapNow.current)) {
+          setMap(m); // new or changed functions: rebuild the layout; new fog rolls in
+          setFogged(next);
+          return;
+        }
+        const lifted = [...foggedNow.current].filter((id) => !next.has(id));
+        setFogged((prev) => new Set([...next, ...lifted.filter((id) => prev.has(id))]));
+        for (const id of lifted) await mapRef.current?.reveal(id);
+        setFogged(next);
+      } catch {
+        // the server may be restarting; try again on the next tick
+      } finally {
+        busyPoll = false;
+      }
+    };
+    const timer = setInterval(tick, 2500);
+    return () => clearInterval(timer);
+  }, []);
 
   const select = useCallback((id: string | null) => {
     setSelected(id);

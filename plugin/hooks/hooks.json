@@ -1,0 +1,17 @@
+{
+  "description": "After Claude edits a Python file, record the lines it wrote and rebuild the Fog of War map in the background.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "fog hook",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

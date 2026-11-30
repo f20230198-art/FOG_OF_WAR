@@ -1,0 +1,15 @@
+{
+  "name": "fog-of-war",
+  "version": "0.1.0",
+  "description": "Fogs every function Claude Code writes until you show you understand it. /fog clears fog from the terminal with questions taken from a real recorded run.",
+  "license": "MIT",
+  "keywords": [
+    "comprehension",
+    "learning",
+    "code-review",
+    "python"
+  ],
+  "author": {
+    "name": "Fog of War"
+  }
+}

@@ -16,6 +16,8 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from . import edits
+
 ZERO_SHA = "0" * 40
 
 # (agent label, regex matched against "name <email>" of a co-author trailer or commit author)
@@ -148,6 +150,7 @@ def annotate(root: Path, graph: dict) -> dict:
     commits = commit_details(root, used) if used else {}
     graph["commits"] = commits
     graph["authorship"] = "git" if blames else "unavailable"
+    pending = edits.load(root)  # agent lines written but not committed yet (Claude Code hook)
 
     for f in graph["functions"]:
         b = blames.get(f["file"])
@@ -155,12 +158,14 @@ def annotate(root: Path, graph: dict) -> dict:
         f["total_lines"] = len(own)
         if not b:
             f.update(ai_lines=0, ai_fraction=0.0, agents={}, authors=[], last_time=None,
-                     uncommitted_lines=len(own) if info["is_git"] else 0, blame=[])
+                     uncommitted_lines=len(own) if info["is_git"] else 0, agent_uncommitted_lines=0, blame=[])
             continue
+        mine = pending.get(f["file"])
+        src = f["source"].split("\n")
         line_sha = b["lines"]
         agents: dict[str, int] = {}
         authors: dict[str, int] = {}
-        ai = uncommitted = 0
+        ai = uncommitted = agent_uncommitted = 0
         last = None
         for n in own:
             c = commits.get(line_sha.get(n, ""), None)
@@ -168,6 +173,11 @@ def annotate(root: Path, graph: dict) -> dict:
                 continue
             if c["sha"] == ZERO_SHA:
                 uncommitted += 1
+                text = src[n - f["start"]] if 0 <= n - f["start"] < len(src) else ""
+                if mine and edits.fingerprint(text) in mine["lines"]:
+                    agent_uncommitted += 1
+                    ai += 1
+                    agents[mine["agent"]] = agents.get(mine["agent"], 0) + 1
                 continue
             authors[c["author"]] = authors.get(c["author"], 0) + 1
             if c["ai"]:
@@ -182,6 +192,7 @@ def annotate(root: Path, graph: dict) -> dict:
             authors=[{"name": k, "lines": v} for k, v in sorted(authors.items(), key=lambda kv: -kv[1])[:5]],
             last_time=last,
             uncommitted_lines=uncommitted,
+            agent_uncommitted_lines=agent_uncommitted,
             blame=_runs(f["start"], f["end"], line_sha),
         )
     return graph

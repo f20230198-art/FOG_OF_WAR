@@ -23,6 +23,7 @@ const FOGGED_BASE = 0x262e3a;
 const GRID = 0x1d242e;
 const MASK_SCALE = 0.5;
 const REVEAL_MS = 800;
+const ROLL_IN_MS = 1400;
 
 const rgb = (hex: number) => new Float32Array([((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255]);
 
@@ -66,6 +67,7 @@ export class MapEngine {
   private layout: Layout | null = null;
   private fogged = new Set<string>();
   private revealing: string | null = null;
+  private arriving = new Map<string, number>(); // tiles fog is rolling over: id -> 0..1
   private selected: string | null = null;
   private highlight = new Set<string>();
   private pendingFocus: [string, number] | null = null;
@@ -138,17 +140,50 @@ export class MapEngine {
   // ------------------------------------------------------------------ data
 
   setLayout(layout: Layout, fogged: Set<string>): void {
+    // A rebuilt map (new functions, e.g. Claude just wrote some) rolls fog over what is newly fogged.
+    const before = this.layout ? this.fogged : null;
     this.layout = layout;
     this.fogged = new Set(fogged);
-    if (this.ready) this.build();
+    if (!this.ready) return;
+    this.build();
+    if (before) this.rollIn([...this.fogged].filter((id) => !before.has(id)));
   }
 
   setFog(fogged: Set<string>): void {
     if (this.revealing) return;
+    const before = this.fogged;
     this.fogged = new Set(fogged);
     if (!this.ready || !this.layout) return;
-    for (const c of this.layout.cells) this.paintTile(c, this.fogged.has(c.tile.id) ? 0 : 1);
+    const added = [...this.fogged].filter((id) => !before.has(id));
+    for (const c of this.layout.cells) {
+      if (!added.includes(c.tile.id) && !this.arriving.has(c.tile.id)) this.paintTile(c, this.fogged.has(c.tile.id) ? 0 : 1);
+    }
     this.renderMask();
+    this.rollIn(added);
+  }
+
+  /** Fog drifts in over tiles that just became fogged (1.4 s): the tile dims as the cloud thickens. */
+  private rollIn(ids: string[]): void {
+    const cells = ids.map((id) => this.layout?.byId.get(id)).filter((c): c is Cell => !!c);
+    if (!cells.length) return;
+    for (const c of cells) this.arriving.set(c.tile.id, 0);
+    this.renderMask();
+    this.anims.push({
+      start: performance.now(),
+      dur: ROLL_IN_MS,
+      step: (p) => {
+        const e = easeInOut(p);
+        for (const c of cells) {
+          this.arriving.set(c.tile.id, e);
+          this.paintTile(c, 1 - e);
+        }
+        this.renderMask();
+      },
+      done: () => {
+        for (const c of cells) this.arriving.delete(c.tile.id);
+        this.renderMask();
+      },
+    });
   }
 
   setSelected(id: string | null): void {
@@ -193,6 +228,7 @@ export class MapEngine {
   reveal(id: string): Promise<void> {
     const c = this.layout?.byId.get(id);
     if (!c || !this.ready || !this.uniforms || !this.layout) return Promise.resolve();
+    if (this.revealing === id || !this.fogged.has(id)) return Promise.resolve(); // already lifting or lit
     this.revealing = id;
     this.renderMask();
     const b = this.layout.bounds;
@@ -378,7 +414,8 @@ export class MapEngine {
       const id = c.tile.id;
       if (!this.fogged.has(id)) continue;
       // thicker fog where more of the tile is AI-written
-      const density = 0.78 + 0.22 * Math.min(1, Math.max(0, (c.tile.ai_fraction - 0.3) / 0.7));
+      const density =
+        (0.78 + 0.22 * Math.min(1, Math.max(0, (c.tile.ai_fraction - 0.3) / 0.7))) * (this.arriving.get(id) ?? 1);
       const g = id === this.revealing ? this.maskReveal : this.maskFog;
       g.poly(hexCorners(c.x, c.y, HEX * 1.3)).fill({ color: id === this.revealing ? 0x00ff00 : 0xff0000, alpha: density });
     }
