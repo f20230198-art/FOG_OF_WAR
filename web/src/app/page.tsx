@@ -4,8 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FogMap, type FogMapHandle } from "@/components/FogMap";
 import { PANEL_WIDTH, TilePanel } from "@/components/TilePanel";
 import { ReplayStage } from "@/components/Replay";
+import { Onboarding } from "@/components/Onboarding";
 import { Legend, RecentChanges, TopBar } from "@/components/Chrome";
-import { fetchCommitTiles, fetchMap, fetchTile, markUnderstood, restoreFog } from "@/lib/api";
+import { fetchCommitTiles, fetchMap, fetchProfile, fetchTile, markUnderstood, restoreFog } from "@/lib/api";
 import { layoutMap } from "@/lib/hexLayout";
 import type { MapData, Stats, TileDetail } from "@/lib/types";
 
@@ -23,6 +24,19 @@ export default function Home() {
   const [replay, setReplay] = useState<{ id: string; call?: number; startEvent?: number } | null>(null);
   const [replayLine, setReplayLine] = useState<{ fn: string; line: number | null } | null>(null);
   const mapRef = useRef<FogMapHandle>(null);
+  const [onboarding, setOnboarding] = useState(false);
+
+  // First visit: onboarding, unless there is a profile or it was skipped this session.
+  useEffect(() => {
+    if (sessionStorage.getItem("fog-skip-onboarding")) return;
+    fetchProfile()
+      .then((p) => !p.profile && setOnboarding(true))
+      .catch(() => {});
+  }, []);
+
+  const reloadTile = useCallback(() => {
+    if (selected) fetchTile(selected).then(setDetail).catch(() => {});
+  }, [selected]);
 
   useEffect(() => {
     fetchMap()
@@ -140,7 +154,19 @@ export default function Home() {
 
   return (
     <div className="flex h-full flex-col bg-ink">
-      <TopBar map={map} stats={stats} />
+      <TopBar map={map} stats={stats} onProfile={() => setOnboarding(true)} />
+      {onboarding && (
+        <Onboarding
+          onDone={() => {
+            setOnboarding(false);
+            reloadTile();
+          }}
+          onSkip={() => {
+            sessionStorage.setItem("fog-skip-onboarding", "1");
+            setOnboarding(false);
+          }}
+        />
+      )}
       <main className="relative flex-1 overflow-hidden">
         {layout && map && (
           <FogMap ref={mapRef} layout={layout} fogged={fogged} selectedId={selected} highlight={highlight} onSelect={select} />

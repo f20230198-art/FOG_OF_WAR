@@ -69,6 +69,15 @@ def module_name_for(root: Path, rel: PurePosixPath) -> str:
     return ".".join(pkg + [rel.stem])
 
 
+def file_sha1(path: Path) -> str:
+    """Content hash; a trace is only trusted for files whose hash still matches."""
+    import hashlib
+    try:
+        return hashlib.sha1(path.read_bytes()).hexdigest()
+    except OSError:
+        return ""
+
+
 def read_source(path: Path) -> str:
     import tokenize
     with tokenize.open(path) as f:
@@ -480,6 +489,7 @@ def scan(root: Path) -> dict:
     out_modules = [{
         "file": m.file, "name": m.name,
         "lines": sum(1 for line in m.lines if line.strip()),
+        "sha1": file_sha1(root / m.file),
         "imports": sorted(set(m.bindings.values())),
     } for m in modules.values()]
 

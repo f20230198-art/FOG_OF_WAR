@@ -79,7 +79,10 @@ def main() -> None:
         exit_code = 1
     finally:
         rec.stop()
+    from .scanner import file_sha1
+    traced_files = sorted({fn.split("::")[0] for fn in rec.calls})
     data = {
+        "files": {rel: file_sha1(Path(repo) / rel) for rel in traced_files},
         "version": 1,
         "id": Path(out).stem,
         "command": cmd,

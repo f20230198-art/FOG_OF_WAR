@@ -124,7 +124,8 @@ def create_app(repo: Path) -> FastAPI:
             for e in g["edges"]:
                 callers.setdefault(e["to"], []).append(e)
                 callees.setdefault(e["from"], []).append(e)
-            idx = g["_index"] = {"fn": {f["id"]: f for f in g["functions"]}, "callers": callers, "callees": callees}
+            idx = g["_index"] = {"fn": {f["id"]: f for f in g["functions"]}, "callers": callers, "callees": callees,
+                                 "sha": {m["file"]: m.get("sha1") for m in g["modules"]}}
         return idx
 
     def trace_files() -> list[Path]:
@@ -137,6 +138,21 @@ def create_app(repo: Path) -> FastAPI:
 
     def understood() -> dict:
         return store.load_state(repo)["understood"]
+
+    def fresh(tr: dict | None, file: str) -> bool:
+        # the recorded run describes this file only if the file has not changed since
+        if not tr or "files" not in tr:
+            return False
+        recorded = tr["files"].get(file)
+        return recorded is not None and recorded == index(graph())["sha"].get(file)
+
+    def trace_for(f: dict) -> dict | None:
+        tr = latest_trace()
+        return tr if fresh(tr, f["file"]) else None
+
+    def trace_stale(f: dict) -> bool:
+        tr = latest_trace()
+        return bool(tr) and f["id"] in tr.get("functions", {}) and not fresh(tr, f["file"])
 
     # ------------------------------------------------------------ routes
     @app.get("/api/health")
@@ -157,7 +173,7 @@ def create_app(repo: Path) -> FastAPI:
                 "ai_fraction": f.get("ai_fraction", 0.0), "agents": f.get("agents", {}),
                 "last_time": f.get("last_time"),
                 "fogged": is_fogged(f, u), "understood": is_understood(f, u),
-                "traced_calls": traced.get(f["id"], 0),
+                "traced_calls": traced.get(f["id"], 0) if fresh(tr, f["file"]) else 0,
             })
         recent = sorted((c for c in g.get("commits", {}).values() if c["ai"] and c.get("time")),
                         key=lambda c: -c["time"])[:6]
@@ -183,7 +199,7 @@ def create_app(repo: Path) -> FastAPI:
             raise HTTPException(404, "No such tile")
         u = understood()
         commits = g.get("commits", {})
-        tr = latest_trace()
+        tr = trace_for(f)
 
         def ref(nid: str) -> dict:
             o = idx["fn"].get(nid)
@@ -218,6 +234,8 @@ def create_app(repo: Path) -> FastAPI:
             **{k: v for k, v in f.items() if k not in ("own_lines",)},
             "fogged": is_fogged(f, u), "understood": is_understood(f, u),
             "commits": {s: commits[s] for s in used if s in commits},
+            "concept_scores": learner.projection(concept_ids(f), 4),
+            "trace_stale": trace_stale(f),
             "callers": sorted(callers.values(), key=lambda c: (-c["traced"], c["id"])),
             "callees": sorted(callees.values(), key=lambda c: (-c["traced"], c["id"])),
             "trace": {"id": tr["id"], "calls": tr["functions"].get(id, 0), "samples": samples,
@@ -237,6 +255,9 @@ def create_app(repo: Path) -> FastAPI:
             tr = latest_trace()
         if tr is None:
             raise HTTPException(404, "No recorded run yet. Run `fog trace -- pytest` first.")
+        f0 = idx["fn"].get(id)
+        if f0 is not None and not fresh(tr, f0["file"]):
+            raise HTTPException(409, "This file changed after the last recorded run. Run `fog trace -- pytest` again.")
         calls = replay.calls_of(tr, id)
         if not calls:
             raise HTTPException(404, "This function was not called in the recorded run.")
@@ -272,7 +293,7 @@ def create_app(repo: Path) -> FastAPI:
         f = idx["fn"].get(id)
         if f is None:
             raise HTTPException(404, "No such tile")
-        tr = latest_trace()
+        tr = trace_for(f)
         trace_id, call_event = explainer.resolve_call(f, tr, call)
         reader = reader_for(f)
         return f, idx, tr, reader, explainer.cache_path(repo, explainer.cache_key(f, trace_id, call_event, reader))
@@ -324,7 +345,7 @@ def create_app(repo: Path) -> FastAPI:
         f = idx["fn"].get(id)
         if f is None:
             raise HTTPException(404, "No such tile")
-        return g, f, questions.make_check(f, idx, latest_trace(), round)
+        return g, f, questions.make_check(f, idx, trace_for(f), round)
 
     def concept_ids(f: dict) -> list[str]:
         return [c["id"] for c in f.get("concepts", [])]
@@ -414,13 +435,17 @@ def create_app(repo: Path) -> FastAPI:
         idx = index(g)
         tr = latest_trace()
         pool = []
-        for f in sorted(g["functions"], key=lambda f: (f["file"].startswith("tests/"), f["id"])):
-            if not concept_ids(f):
+        for f in sorted(g["functions"], key=lambda f: f["id"]):
+            # calibration measures understanding of the product code: no tests, no unreadable options
+            if not concept_ids(f) or f["file"].startswith("tests/") or f["name"].startswith("test_"):
                 continue
-            chk = questions.make_check(f, idx, tr)
-            if chk["available"]:
-                q = next((x for x in chk["questions"] if x["kind"] in ("return", "branch")), chk["questions"][0])
-                pool.append((f, q))
+            chk = questions.make_check(f, idx, trace_for(f))
+            if not chk["available"]:
+                continue
+            cands = [x for x in ([chk["predict"]] if chk["predict"] else []) + chk["questions"]
+                     if x["kind"] in ("return", "branch", "count") and max(len(o) for o in x["options"]) <= 48]
+            if cands:
+                pool.append((f, min(cands, key=lambda x: ("branch", "return", "count").index(x["kind"]))))
         chosen: list[tuple[dict, dict]] = []
         covered: set[str] = set()
         while pool and len(chosen) < 6:
@@ -448,7 +473,7 @@ def create_app(repo: Path) -> FastAPI:
             f = idx["fn"].get(a.id)
             if f is None:
                 continue
-            chk = questions.make_check(f, idx, tr)
+            chk = questions.make_check(f, idx, trace_for(f))
             res = questions.grade(chk, a.qid, a.choice)
             if res is None:
                 continue

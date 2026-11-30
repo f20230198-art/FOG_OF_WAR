@@ -13,10 +13,12 @@ def test_questions_come_from_the_run(tmp_path):
     fn, idx, trace, _, _ = setup(tmp_path)
     chk = questions.make_check(fn, idx, trace)
     assert chk["available"]
-    kinds = [chk["predict"]["kind"]] + [q["kind"] for q in chk["questions"]]
-    assert kinds == ["return", "branch", "count"]
+    every = [chk["predict"]] + chk["questions"]
+    assert sorted(q["kind"] for q in every) == ["branch", "count", "return"]
+    # the return question's Token repr is long, so the readable questions go first
+    assert every[-1]["kind"] == "return"
 
-    branch = chk["questions"][0]
+    branch = next(q for q in every if q["kind"] == "branch")
     right = branch["options"][branch["answer"]]
     # rotate() calls revoke_all only for the used token, Token() only for the fresh one
     if "used=True" in branch["code"]:
@@ -25,7 +27,7 @@ def test_questions_come_from_the_run(tmp_path):
         assert right == "Token.__init__" and "revoke_all" in branch["options"]
     assert "Another recorded call" in branch["why"]["text"]
 
-    ret = chk["predict"]
+    ret = every[-1]
     assert ret["options"][ret["answer"]] in ("returns 'revoked 42'", ) or ret["options"][ret["answer"]].startswith("returns Token(")
     assert len(set(ret["options"])) == len(ret["options"]) >= 2
 
@@ -63,3 +65,18 @@ def test_check_clears_fog_only_when_both_right(tmp_path):
     assert tiles["app.py::rotate"]["understood"] and not tiles["app.py::rotate"]["fogged"]
     log = (store.answers_path(tmp_path)).read_text(encoding="utf-8").strip().split("\n")
     assert len(log) == 1 and '"correct": false' in log[0]
+
+
+def test_stale_trace_is_never_used(tmp_path):
+    fn, idx, trace, _, _ = setup(tmp_path)
+    assert trace["files"]["app.py"]  # the recorder hashes every file it saw run
+    store.write_json(store.traces_dir(tmp_path) / "t1.json", trace)
+    with open(tmp_path / "app.py", "a", encoding="utf-8") as f:
+        f.write("\n\ndef added_later():\n    return 1\n")  # code changes after the run
+    store.write_json(store.graph_path(tmp_path), build_graph(tmp_path))
+    c = TestClient(create_app(tmp_path))
+    assert c.get("/api/replay", params={"id": "app.py::rotate"}).status_code == 409
+    t = c.get("/api/tile", params={"id": "app.py::rotate"}).json()
+    assert t["trace"] is None and t["trace_stale"] is True
+    assert not c.get("/api/check", params={"id": "app.py::rotate"}).json()["available"]
+    assert all(x["traced_calls"] == 0 for x in c.get("/api/map").json()["tiles"])

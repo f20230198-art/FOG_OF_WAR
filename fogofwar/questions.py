@@ -176,6 +176,9 @@ def make_check(fn: dict, idx: dict, trace: dict | None, round: int = 0) -> dict:
                 {"text": f"It calls {_name(pick)} on line {edge['lines'][0]}.", "events": [], "line": edge["lines"][0]},
             ))
 
+    # questions whose options are short enough to read come first (stable: order kept otherwise)
+    cands.sort(key=lambda q: max(len(o) for o in q["options"]) > 48)
+
     if len(cands) < 2:
         reason = ("Not enough recorded behaviour to ask about this function yet. Record a run that calls it "
                   "(fog trace -- pytest) to get questions with exact answers.") if not runs else \

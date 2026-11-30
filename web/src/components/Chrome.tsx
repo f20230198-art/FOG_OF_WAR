@@ -27,11 +27,16 @@ function useTicking(value: number, ms = 800): number {
   return shown;
 }
 
-export function TopBar({ map, stats }: { map: MapData | null; stats: Stats | null }) {
+export function TopBar({ map, stats, onProfile }: { map: MapData | null; stats: Stats | null; onProfile: () => void }) {
   const debt = useTicking(stats?.debt ?? 0);
   return (
     <header className="relative z-30 flex h-14 shrink-0 items-center justify-between border-b border-line bg-ink px-6">
-      <h1 className="font-serif text-[26px] italic leading-none text-paper">Fog of War</h1>
+      <div className="flex items-baseline gap-6">
+        <h1 className="font-serif text-[26px] italic leading-none text-paper">Fog of War</h1>
+        <button onClick={onProfile} className="text-[13px] text-fog hover:text-paper">
+          Your profile
+        </button>
+      </div>
       {map && stats && (
         <div className="flex items-center gap-6 text-[13px]">
           <span className="hidden text-dim md:inline">

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { answer, clearTile, fetchCheck } from "@/lib/api";
-import type { Check, Graded, Question, Stats } from "@/lib/types";
+import type { Check, ConceptScore, Graded, Question, Stats } from "@/lib/types";
 
 type Props = {
   tileId: string;
@@ -134,7 +134,10 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
   const [results, setResults] = useState<(Graded | null)[]>([null, null]);
   const [choices, setChoices] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
-  const [outcome, setOutcome] = useState<"cleared" | "kept" | null>(null);
+  const [outcome, setOutcome] = useState<"cleared" | "kept" | "concepts" | null>(null);
+  const [scores, setScores] = useState<ConceptScore[]>([]);
+  const [below, setBelow] = useState<ConceptScore[]>([]);
+  const [answered, setAnswered] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -143,7 +146,12 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
     setChoices({});
     setOutcome(null);
     fetchCheck(tileId, round)
-      .then((c) => live && setCheck(c))
+      .then((c) => {
+        if (!live) return;
+        setCheck(c);
+        setScores(c.concepts ?? []);
+        setAnswered(false);
+      })
       .catch((e: Error) => live && setError(e.message));
     return () => {
       live = false;
@@ -170,6 +178,14 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
   }
 
   const needPredict = !!check.predict && round === 0 && !predictResult;
+  const threshold = check.threshold ?? 0.7;
+
+  function applyScores(g: Graded) {
+    setAnswered(true);
+    if (!g.concepts) return;
+    const after = Object.fromEntries(g.concepts.map((c) => [c.id, c.after]));
+    setScores((s) => s.map((c) => (c.id in after ? { ...c, p: after[c.id] } : c)));
+  }
 
   const pickPredict = async (i: number) => {
     if (!check.predict) return;
@@ -177,6 +193,7 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
     try {
       const g = await answer(tileId, check.predict.qid, i, round);
       setPredictResult(g);
+      applyScores(g);
       if (check.predict.call !== null) onReplay(check.predict.call); // reveal: watch what really happened
     } finally {
       setBusy(false);
@@ -188,6 +205,7 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
     setBusy(true);
     try {
       const g = await answer(tileId, q.qid, i, round);
+      applyScores(g);
       const nextChoices = { ...choices, [q.qid]: i };
       const nextResults = results.map((r, j) => (j === k ? g : r));
       setChoices(nextChoices);
@@ -198,6 +216,11 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
           if (res.cleared) {
             setOutcome("cleared");
             await onCleared(res.stats);
+            return;
+          }
+          if (res.reason === "concepts") {
+            setBelow(res.below ?? []);
+            setOutcome("concepts");
             return;
           }
         }
@@ -214,6 +237,32 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
 
   return (
     <div className="mt-4 space-y-3">
+      {scores.length > 0 && (
+        <div className="border border-line bg-ink px-4 py-3">
+          <div className="flex items-baseline justify-between text-[11.5px] text-dim">
+            <span>Your scores on what this code uses</span>
+            <span>clears at {threshold.toFixed(1)}</span>
+          </div>
+          <ul className="mt-2 space-y-1.5">
+            {scores.map((c) => (
+              <li key={c.id} className="grid grid-cols-[1fr_90px_auto] items-center gap-3 text-[12.5px]">
+                <span className="truncate text-paper">{c.label}</span>
+                <span className="relative h-1 bg-ink-3">
+                  <span
+                    className="absolute inset-y-0 left-0 transition-[width] duration-700"
+                    style={{ width: `${c.p * 100}%`, background: c.p >= threshold ? "#F2B84B" : "#8A97A8" }}
+                  />
+                  <span className="absolute -top-0.5 h-2 w-px bg-paper/50" style={{ left: `${threshold * 100}%` }} />
+                </span>
+                <span className="w-40 whitespace-nowrap text-right font-mono text-[11.5px] text-fog">
+                  {c.p.toFixed(2)}
+                  {!answered && <span className="text-dim"> → {c.if_correct.toFixed(2)} if right</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {check.predict && (round === 0 || predictResult) && (
         <QuestionCard
           q={check.predict}
@@ -246,6 +295,17 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
         <p className="border-l-2 border-amber pl-3 text-[13.5px] text-paper">
           Fog lifted. Both answers match what the code did in the recorded run.
         </p>
+      )}
+      {outcome === "concepts" && (
+        <div className="border-l-2 border-fog/50 pl-3 text-[13.5px] text-paper/85">
+          <p>
+            Both answers were right, but the fog stays until every concept this code uses is above {threshold.toFixed(1)}:{" "}
+            {below.map((c) => `${c.label} is at ${c.p.toFixed(2)}`).join(", ")}.
+          </p>
+          <button onClick={() => setRound((r) => r + 1)} className="mt-2 text-amber underline decoration-amber/40 underline-offset-2">
+            Answer more questions about it
+          </button>
+        </div>
       )}
       {outcome === "kept" && (
         <div className="border-l-2 border-fog/50 pl-3 text-[13.5px] text-paper/85">

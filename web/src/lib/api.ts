@@ -1,4 +1,16 @@
-import type { Check, ExplanationResult, Graded, MapData, Replay, Stats, TileDetail } from "./types";
+import type {
+  CalibrationQuestion,
+  Check,
+  ConceptScore,
+  ExplanationResult,
+  Graded,
+  MapData,
+  Profile,
+  ProfileResponse,
+  Replay,
+  Stats,
+  TileDetail,
+} from "./types";
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -65,4 +77,17 @@ export const answer = (id: string, qid: string, choice: number, round: number) =
   post<Graded>("/api/answer", { id, qid, choice, round });
 
 export const clearTile = (id: string, answers: Record<string, number>, round: number) =>
-  post<{ cleared: boolean; stats: Stats }>("/api/clear", { id, answers, round });
+  post<{ cleared: boolean; stats: Stats; reason?: "answers" | "concepts"; below?: ConceptScore[]; threshold?: number }>(
+    "/api/clear",
+    { id, answers, round },
+  );
+
+export const fetchProfile = () => fetch("/api/profile", { cache: "no-store" }).then((r) => json<ProfileResponse>(r));
+
+export const saveProfile = (p: Omit<Profile, "calibrated">) => post<Profile>("/api/profile", p);
+
+export const fetchCalibration = () =>
+  fetch("/api/calibration", { cache: "no-store" }).then((r) => json<{ questions: CalibrationQuestion[] }>(r));
+
+export const submitCalibration = (answers: { id: string; qid: string; choice: number }[]) =>
+  post<{ results: (Graded & { fn: string })[] }>("/api/calibration", { answers });

@@ -110,6 +110,8 @@ export type TileDetail = {
   callers: NodeRef[];
   callees: NodeRef[];
   trace: { id: string; calls: number; samples: CallSample[]; command: string[] } | null;
+  concept_scores?: ConceptScore[];
+  trace_stale?: boolean;
 };
 
 export type ReplayStep = {
@@ -191,6 +193,8 @@ export type Check = {
   pool: number | null;
   predict: Question | null;
   questions: Question[];
+  concepts?: ConceptScore[];
+  threshold?: number;
 };
 
 export type Graded = {
@@ -203,4 +207,33 @@ export type Graded = {
   why: { text: string; events: number[]; line: number | null };
   call: number | null;
   predict: boolean;
+  concepts?: { id: string; before: number; after: number }[];
 };
+
+export type ConceptScore = {
+  id: string;
+  label: string;
+  risky: boolean;
+  p: number;
+  if_correct: number;
+  if_wrong: number;
+  answers: number;
+};
+
+export type Profile = {
+  experience: "student" | "junior" | "mid" | "senior";
+  strong: string[];
+  weak: string[];
+  new: string[];
+  style: "visual-first" | "analogy-first" | "code-first";
+  depth: "gist" | "full";
+  calibrated: boolean;
+};
+
+export type ProfileResponse = {
+  profile: Profile | null;
+  threshold: number;
+  concepts: { id: string; label: string; area: string; desc: string; risky: boolean; p: number; answers: number; in_repo: number }[];
+};
+
+export type CalibrationQuestion = Question & { fn: string; file: string; concepts: string[] };

@@ -138,6 +138,20 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
           </header>
 
           <div ref={bodyRef} className="journal-scroll flex-1 overflow-y-auto px-7 pb-8">
+            {d.concept_scores && d.concept_scores.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {d.concept_scores.map((c) => (
+                  <span
+                    key={c.id}
+                    title={`Your score: ${c.p.toFixed(2)} from ${c.answers} answer${c.answers === 1 ? "" : "s"}`}
+                    className="flex items-center gap-1.5 border border-line px-2 py-0.5 text-[11.5px] text-fog"
+                  >
+                    {c.label}
+                    <span className={`font-mono ${c.p >= 0.7 ? "text-amber" : "text-dim"}`}>{c.p.toFixed(2)}</span>
+                  </span>
+                ))}
+              </div>
+            )}
             {checking && (
               <>
                 <SectionTitle note="answers come from the recorded run">Clear the fog</SectionTitle>
@@ -172,7 +186,10 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
             <SectionTitle note={d.trace ? `latest run: ${d.trace.command.join(" ")}` : undefined}>Recorded calls</SectionTitle>
             {!d.trace ? (
               <p className="text-[13px] text-dim">
-                No recorded run yet. Run <code className="font-mono text-fog">fog trace -- pytest</code> to record one.
+                {d.trace_stale
+                  ? "This file changed after the last recorded run, so its old values would be wrong. Record a new run: "
+                  : "No recorded run yet. Record one: "}
+                <code className="font-mono text-fog">fog trace -- pytest</code>
               </p>
             ) : d.trace.samples.length === 0 ? (
               <p className="text-[13px] text-dim">Not called in the latest recorded run.</p>
