@@ -1,4 +1,4 @@
-import type { ExplanationResult, MapData, Replay, Stats, TileDetail } from "./types";
+import type { Check, ExplanationResult, Graded, MapData, Replay, Stats, TileDetail } from "./types";
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -52,3 +52,17 @@ export const explain = (id: string, refresh = false) =>
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ id, refresh }),
   }).then((r) => json<ExplanationResult>(r));
+
+export const fetchCheck = (id: string, round = 0) =>
+  fetch(`/api/check?id=${encodeURIComponent(id)}&round=${round}`, { cache: "no-store" }).then((r) => json<Check>(r));
+
+const post = <T>(url: string, body: unknown) =>
+  fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) =>
+    json<T>(r),
+  );
+
+export const answer = (id: string, qid: string, choice: number, round: number) =>
+  post<Graded>("/api/answer", { id, qid, choice, round });
+
+export const clearTile = (id: string, answers: Record<string, number>, round: number) =>
+  post<{ cleared: boolean; stats: Stats }>("/api/clear", { id, answers, round });

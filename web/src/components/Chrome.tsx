@@ -46,7 +46,7 @@ export function TopBar({ map, stats }: { map: MapData | null; stats: Stats | nul
             </span>
             <span className="text-line">|</span>
             <span className="text-fog">comprehension debt</span>
-            <span className="w-12 text-right font-mono text-[17px] tabular-nums text-paper">{Math.round(debt * 100)}%</span>
+            <span className="w-16 text-right font-mono text-[17px] tabular-nums text-paper">{(debt * 100).toFixed(1)}%</span>
             <span className="relative h-1.5 w-28 bg-ink-3" aria-hidden>
               <span className="absolute inset-y-0 left-0 bg-fog" style={{ width: `${debt * 100}%` }} />
             </span>

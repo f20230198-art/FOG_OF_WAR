@@ -28,6 +28,8 @@ fog open <path-to-repo>                     # http://localhost:4242
 
 In the map, click a tile, then **Replay the run** under "Recorded calls": a dot travels through the functions that call actually ran, in recorded order, carrying the real arguments and return values. Space plays or pauses, the arrow keys step, and you can drag the timeline to scrub. Deep link: `http://localhost:4242/?tile=<function id>&replay=1`.
 
+**Clearing fog:** in a fogged tile's panel, press **Check my understanding**. First you predict what a real recorded call returns, and the replay then shows what actually happened. Then you answer two questions generated from the recorded run, about what a call returned, which function the arguments made it call, or how many times it called something. These answers come straight from the trace, with no LLM involved, so grading is exact. Two right answers lift the fog. A wrong answer shows the evidence (the trace event and the line) and the fog stays. Every answer is logged to `.fog/answers.jsonl` for the learner model.
+
 **Explanations** need an Anthropic API key. Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` (`.env` is git-ignored), then press **Explain this function** in a tile's panel. Claude (`claude-opus-5-5`) explains the function from its code, call graph and one real recorded call. A checker then confirms every cited line number, code fragment, trace event and value. Anything that fails goes back to Claude for a fix, and whatever still fails is dropped and listed. Results are cached in `.fog/explanations/`, so each function is paid for once per code version.
 
 AI-written lines are detected from commit trailers (`Co-Authored-By:` naming Claude, Cursor, Codex, Copilot or Devin) and from known agent bot accounts.

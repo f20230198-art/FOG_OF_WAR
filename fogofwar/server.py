@@ -52,11 +52,13 @@ class AnswerRequest(BaseModel):
     id: str
     qid: str
     choice: int
+    round: int = 0
 
 
 class ClearRequest(BaseModel):
     id: str
     answers: dict[str, int]
+    round: int = 0
 
 
 class ExplainRequest(BaseModel):
@@ -278,24 +280,24 @@ def create_app(repo: Path) -> FastAPI:
         store.write_json(path, data)
         return data
 
-    def check_for(id: str):
+    def check_for(id: str, round: int = 0):
         g = graph()
         idx = index(g)
         f = idx["fn"].get(id)
         if f is None:
             raise HTTPException(404, "No such tile")
-        return g, f, questions.make_check(f, idx, latest_trace())
+        return g, f, questions.make_check(f, idx, latest_trace(), round)
 
     @app.get("/api/check")
-    def get_check(id: str):
-        _, _, chk = check_for(id)
-        return {**{k: chk[k] for k in ("available", "reason", "trace")},
+    def get_check(id: str, round: int = 0):
+        _, _, chk = check_for(id, round)
+        return {**{k: chk.get(k) for k in ("available", "reason", "trace", "round", "pool")},
                 "predict": questions.public(chk["predict"]),
                 "questions": [questions.public(q) for q in chk["questions"]]}
 
     @app.post("/api/answer")
     def post_answer(body: AnswerRequest):
-        _, f, chk = check_for(body.id)
+        _, f, chk = check_for(body.id, body.round)
         res = questions.grade(chk, body.qid, body.choice)
         if res is None:
             raise HTTPException(404, "Unknown question (the code or the recorded run changed). Reload the check.")
@@ -308,7 +310,7 @@ def create_app(repo: Path) -> FastAPI:
 
     @app.post("/api/clear")
     def post_clear(body: ClearRequest):
-        g, f, chk = check_for(body.id)
+        g, f, chk = check_for(body.id, body.round)
         if not chk["available"]:
             raise HTTPException(400, chk["reason"])
         results = [questions.grade(chk, q["qid"], body.answers.get(q["qid"], -1)) for q in chk["questions"]]

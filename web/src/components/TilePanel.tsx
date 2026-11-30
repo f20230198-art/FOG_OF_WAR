@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CodeBlock } from "./CodeBlock";
 import { Explanation } from "./Explanation";
+import { CheckFlow } from "./CheckFlow";
 import { pct, primaryAgent, timeAgo } from "@/lib/format";
-import type { NodeRef, TileDetail } from "@/lib/types";
+import type { NodeRef, Stats, TileDetail } from "@/lib/types";
 
 type Props = {
   open: boolean;
@@ -18,6 +19,7 @@ type Props = {
   onRestoreFog: () => void;
   onReplay: (call?: number, startEvent?: number) => void;
   activeLine: number | null;
+  onCheckCleared: (stats: Stats) => Promise<void>;
 };
 
 export const PANEL_WIDTH = 580;
@@ -75,7 +77,7 @@ function Byline({ d }: { d: TileDetail }) {
   );
 }
 
-export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNavigate, onMarkUnderstood, onRestoreFog, onReplay, activeLine }: Props) {
+export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNavigate, onMarkUnderstood, onRestoreFog, onReplay, activeLine, onCheckCleared }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -83,7 +85,13 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
   }, [onClose]);
 
   const [marked, setMarked] = useState<{ lines: number[]; scroll: boolean } | null>(null);
-  useEffect(() => setMarked(null), [d?.id]);
+  const [checking, setChecking] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setMarked(null);
+    setChecking(false);
+  }, [d?.id]);
+  const lines = (ls: number[] | null, scroll?: boolean) => setMarked(ls ? { lines: ls, scroll: !!scroll } : null);
 
   const commits = d ? Object.values(d.commits).sort((a, b) => (b.time ?? 0) - (a.time ?? 0)) : [];
   const verb = { return: "returned", yield: "yielded", raise: "raised" } as const;
@@ -129,14 +137,28 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
             </div>
           </header>
 
-          <div className="journal-scroll flex-1 overflow-y-auto px-7 pb-8">
+          <div ref={bodyRef} className="journal-scroll flex-1 overflow-y-auto px-7 pb-8">
+            {checking && (
+              <>
+                <SectionTitle note="answers come from the recorded run">Clear the fog</SectionTitle>
+                <CheckFlow
+                  key={d.id}
+                  tileId={d.id}
+                  onReplay={(call, ev) => onReplay(call, ev)}
+                  onLines={lines}
+                  onCleared={onCheckCleared}
+                  onManualClear={onMarkUnderstood}
+                  onClose={() => setChecking(false)}
+                />
+              </>
+            )}
             {d.doc && <p className="mt-5 text-[14px] leading-relaxed text-paper/80">{d.doc}</p>}
             <SectionTitle note="every citation checked">Explanation</SectionTitle>
             <Explanation
               key={d.id}
               tileId={d.id}
               hasRun={!!d.trace && d.trace.calls > 0}
-              onLines={(lines, scroll) => setMarked(lines ? { lines, scroll: !!scroll } : null)}
+              onLines={lines}
               onEvent={(call, ev) => onReplay(call, ev)}
             />
             <SectionTitle>Code</SectionTitle>
@@ -231,15 +253,24 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
             {d.fogged ? (
               <div className="flex items-center justify-between gap-4">
                 <p className="text-[12px] leading-snug text-dim">
-                  Temporary control. The predict card and trace questions replace it in a later build.
+                  Predict what it does, then answer two questions about what it really did. Two right answers lift the fog.
                 </p>
-                <button
-                  onClick={onMarkUnderstood}
-                  disabled={busy}
-                  className="shrink-0 bg-amber px-4 py-2 text-[13px] font-medium text-ink hover:brightness-110 disabled:opacity-50"
-                >
-                  Mark understood
-                </button>
+                {checking ? (
+                  <button onClick={() => setChecking(false)} className="shrink-0 border border-line px-4 py-2 text-[13px] text-fog hover:text-paper">
+                    Close check
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setChecking(true);
+                      bodyRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    disabled={busy}
+                    className="shrink-0 bg-amber px-4 py-2 text-[13px] font-medium text-ink hover:brightness-110 disabled:opacity-50"
+                  >
+                    Check my understanding
+                  </button>
+                )}
               </div>
             ) : d.understood ? (
               <div className="flex items-center justify-between gap-4">

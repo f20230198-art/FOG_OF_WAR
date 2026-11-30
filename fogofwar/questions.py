@@ -67,7 +67,7 @@ def _question(fn_id: str, kind: str, call: int | None, prompt: str, code: str | 
             "options": opts, "answer": opts.index(answer), "why": why}
 
 
-def make_check(fn: dict, idx: dict, trace: dict | None) -> dict:
+def make_check(fn: dict, idx: dict, trace: dict | None, round: int = 0) -> dict:
     fid = fn["id"]
     cands: list[dict] = []
     calls = replay_mod.calls_of(trace, fid, limit=MAX_CALLS) if trace else []
@@ -184,9 +184,11 @@ def make_check(fn: dict, idx: dict, trace: dict | None) -> dict:
                 "trace": trace["id"] if trace else None}
 
     predict = cands[0] if len(cands) >= 3 else None
-    quiz = cands[1:3] if predict else cands[:2]
+    pool = cands[1:] if predict else cands
+    k = (round * 2) % len(pool) if len(pool) > 2 else 0
+    quiz = (pool[k:] + pool[:k])[:2]
     return {"available": True, "reason": None, "predict": predict, "questions": quiz,
-            "trace": trace["id"] if trace else None}
+            "trace": trace["id"] if trace else None, "round": round, "pool": len(pool)}
 
 
 def public(q: dict | None) -> dict | None:

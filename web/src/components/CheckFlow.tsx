@@ -1,0 +1,263 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { answer, clearTile, fetchCheck } from "@/lib/api";
+import type { Check, Graded, Question, Stats } from "@/lib/types";
+
+type Props = {
+  tileId: string;
+  onReplay: (call: number, startEvent?: number) => void;
+  onLines: (lines: number[] | null, scroll?: boolean) => void;
+  onCleared: (stats: Stats) => Promise<void>;
+  onManualClear: () => void;
+  onClose: () => void;
+};
+
+const KIND_HINT: Record<Question["kind"], string> = {
+  return: "from a real recorded call",
+  branch: "the arguments decide this",
+  count: "from a real recorded call",
+  calls: "from the code",
+};
+
+function Evidence({ g, onReplay, onLines }: { g: Graded; onReplay: Props["onReplay"]; onLines: Props["onLines"] }) {
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      {g.why.line !== null && (
+        <button
+          onClick={() => onLines([g.why.line!], true)}
+          className="border border-line px-1.5 py-0.5 font-mono text-[11px] text-fog hover:text-paper"
+        >
+          line {g.why.line}
+        </button>
+      )}
+      {g.call !== null &&
+        g.why.events.map((ev) => (
+          <button
+            key={ev}
+            onClick={() => onReplay(g.call!, ev)}
+            className="border border-line px-1.5 py-0.5 font-mono text-[11px] text-fog hover:text-paper"
+            title="Open the replay at this moment"
+          >
+            event {ev}
+          </button>
+        ))}
+    </div>
+  );
+}
+
+function QuestionCard({
+  q,
+  label,
+  graded,
+  busy,
+  onPick,
+  predict,
+  onReplay,
+  onLines,
+}: {
+  q: Question;
+  label: string;
+  graded: Graded | null;
+  busy: boolean;
+  onPick: (i: number) => void;
+  predict: boolean;
+  onReplay: Props["onReplay"];
+  onLines: Props["onLines"];
+}) {
+  return (
+    <div className="border border-line bg-ink px-4 py-4">
+      <div className="flex items-baseline justify-between gap-4">
+        <span className="font-serif text-[18px] italic text-paper">{label}</span>
+        <span className="text-[11px] text-dim">{KIND_HINT[q.kind]}</span>
+      </div>
+      <p className="mt-2 text-[14px] text-paper">{q.prompt}</p>
+      {q.code && (
+        <div className="mt-2 break-all border border-line bg-ink-2 px-3 py-2 font-mono text-[12px] leading-relaxed text-paper/90">
+          {q.code}
+        </div>
+      )}
+      <div className="mt-3 grid gap-1.5">
+        {q.options.map((o, i) => {
+          const chosen = graded && graded.chosen === o;
+          const right = graded && i === graded.answer_index;
+          let cls = "border-line text-paper/85 enabled:hover:border-fog/60 enabled:hover:text-paper";
+          if (graded) {
+            if (right) cls = "border-amber text-paper";
+            else if (chosen) cls = "border-paper/40 text-fog line-through decoration-fog/60";
+            else cls = "border-line text-dim";
+          }
+          return (
+            <button
+              key={i}
+              disabled={!!graded || busy}
+              onClick={() => onPick(i)}
+              className={`flex items-center gap-3 border px-3 py-2 text-left font-mono text-[12.5px] ${cls}`}
+            >
+              <span className="w-4 shrink-0 text-dim">{String.fromCharCode(65 + i)}</span>
+              <span className="min-w-0 break-all">{o}</span>
+              {graded && right && <span className="ml-auto shrink-0 font-sans text-[11px] text-amber">what happened</span>}
+            </button>
+          );
+        })}
+      </div>
+      {graded && (
+        <div className="mt-3 text-[13px] leading-relaxed">
+          {predict ? (
+            <p className="text-paper/85">
+              {graded.correct ? "Your prediction matches the recorded run." : "Not what happened."} {graded.why.text}{" "}
+              {q.call !== null && (
+                <button onClick={() => onReplay(q.call!)} className="text-amber underline decoration-amber/40 underline-offset-2">
+                  Watch it happen
+                </button>
+              )}
+            </p>
+          ) : graded.correct ? (
+            <p className="text-amber">Right. {graded.why.text}</p>
+          ) : (
+            <p className="text-paper/85">
+              <span className="text-paper">Not quite.</span> {graded.why.text}
+            </p>
+          )}
+          <Evidence g={graded} onReplay={onReplay} onLines={onLines} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear, onClose }: Props) {
+  const [round, setRound] = useState(0);
+  const [check, setCheck] = useState<Check | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [predictResult, setPredictResult] = useState<Graded | null>(null);
+  const [results, setResults] = useState<(Graded | null)[]>([null, null]);
+  const [choices, setChoices] = useState<Record<string, number>>({});
+  const [busy, setBusy] = useState(false);
+  const [outcome, setOutcome] = useState<"cleared" | "kept" | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    setCheck(null);
+    setResults([null, null]);
+    setChoices({});
+    setOutcome(null);
+    fetchCheck(tileId, round)
+      .then((c) => live && setCheck(c))
+      .catch((e: Error) => live && setError(e.message));
+    return () => {
+      live = false;
+    };
+  }, [tileId, round]);
+
+  if (error) return <p className="mt-4 text-[13px] text-paper">{error}</p>;
+  if (!check) return <p className="mt-4 text-[13px] text-fog">Building questions from the recorded run…</p>;
+
+  if (!check.available) {
+    return (
+      <div className="mt-4 border border-line bg-ink px-4 py-4 text-[13px] leading-relaxed text-fog">
+        <p>{check.reason}</p>
+        <div className="mt-3 flex gap-4">
+          <button onClick={onManualClear} className="border border-line px-3 py-1.5 text-paper hover:border-fog/60">
+            Clear without a check
+          </button>
+          <button onClick={onClose} className="text-dim hover:text-paper">
+            Not now
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const needPredict = !!check.predict && round === 0 && !predictResult;
+
+  const pickPredict = async (i: number) => {
+    if (!check.predict) return;
+    setBusy(true);
+    try {
+      const g = await answer(tileId, check.predict.qid, i, round);
+      setPredictResult(g);
+      if (check.predict.call !== null) onReplay(check.predict.call); // reveal: watch what really happened
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const pick = async (k: number, i: number) => {
+    const q = check.questions[k];
+    setBusy(true);
+    try {
+      const g = await answer(tileId, q.qid, i, round);
+      const nextChoices = { ...choices, [q.qid]: i };
+      const nextResults = results.map((r, j) => (j === k ? g : r));
+      setChoices(nextChoices);
+      setResults(nextResults);
+      if (nextResults.every(Boolean)) {
+        if (nextResults.every((r) => r!.correct)) {
+          const res = await clearTile(tileId, nextChoices, round);
+          if (res.cleared) {
+            setOutcome("cleared");
+            await onCleared(res.stats);
+            return;
+          }
+        }
+        setOutcome("kept");
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const currentQ = results[0] === null ? 0 : 1;
+
+  return (
+    <div className="mt-4 space-y-3">
+      {check.predict && (round === 0 || predictResult) && (
+        <QuestionCard
+          q={check.predict}
+          label="Predict first"
+          graded={predictResult}
+          busy={busy}
+          onPick={pickPredict}
+          predict
+          onReplay={onReplay}
+          onLines={onLines}
+        />
+      )}
+      {!needPredict &&
+        check.questions.map((q, k) =>
+          k <= currentQ || results[k] ? (
+            <QuestionCard
+              key={q.qid}
+              q={q}
+              label={`Check ${k + 1} of ${check.questions.length}`}
+              graded={results[k]}
+              busy={busy}
+              onPick={(i) => pick(k, i)}
+              predict={false}
+              onReplay={onReplay}
+              onLines={onLines}
+            />
+          ) : null,
+        )}
+      {outcome === "cleared" && (
+        <p className="border-l-2 border-amber pl-3 text-[13.5px] text-paper">
+          Fog lifted. Both answers match what the code did in the recorded run.
+        </p>
+      )}
+      {outcome === "kept" && (
+        <div className="border-l-2 border-fog/50 pl-3 text-[13.5px] text-paper/85">
+          <p>The fog stays. Read the explanation or watch the replay, then try again.</p>
+          <button onClick={() => setRound((r) => r + 1)} className="mt-2 text-amber underline decoration-amber/40 underline-offset-2">
+            Try again{(check.pool ?? 0) > 2 ? " with different questions" : ""}
+          </button>
+          {(check.pool ?? 0) <= 2 && (
+            <p className="mt-1 text-[11.5px] text-dim">This run only supports these two questions, so they will repeat.</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

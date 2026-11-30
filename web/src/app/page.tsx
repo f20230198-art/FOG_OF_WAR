@@ -89,6 +89,26 @@ export default function Home() {
     }
   }, [detail]);
 
+  // A passed check: the server already recorded it; run the reveal and update local state.
+  const onCheckCleared = useCallback(
+    async (s: Stats) => {
+      if (!detail) return;
+      const id = detail.id;
+      setReplay(null); // the reveal happens on the map, so make sure it is visible
+      mapRef.current?.focus(id, PANEL_WIDTH);
+      await new Promise((r) => setTimeout(r, 450));
+      setStats(s);
+      await mapRef.current?.reveal(id);
+      setFogged((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      setDetail((d) => (d && d.id === id ? { ...d, fogged: false, understood: true } : d));
+    },
+    [detail],
+  );
+
   const onRestoreFog = useCallback(async () => {
     if (!detail) return;
     const id = detail.id;
@@ -165,6 +185,7 @@ export default function Home() {
           onMarkUnderstood={onMarkUnderstood}
           onRestoreFog={onRestoreFog}
           onReplay={(call, startEvent) => detail && setReplay({ id: detail.id, call, startEvent })}
+          onCheckCleared={onCheckCleared}
           activeLine={replay && replayLine && detail && replayLine.fn === detail.id ? replayLine.line : null}
         />
 

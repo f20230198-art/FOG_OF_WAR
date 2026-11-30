@@ -173,3 +173,34 @@ export type ExplanationResult = {
   verification: { checked: number; attempts: number; first_try_problems: string[]; dropped: string[] };
   usage: { input_tokens: number; output_tokens: number };
 };
+
+export type Question = {
+  qid: string;
+  kind: "return" | "branch" | "count" | "calls";
+  call: number | null;
+  prompt: string;
+  code: string | null;
+  options: string[];
+};
+
+export type Check = {
+  available: boolean;
+  reason: string | null;
+  trace: string | null;
+  round: number | null;
+  pool: number | null;
+  predict: Question | null;
+  questions: Question[];
+};
+
+export type Graded = {
+  qid: string;
+  kind: string;
+  correct: boolean;
+  answer: string;
+  answer_index: number;
+  chosen: string | null;
+  why: { text: string; events: number[]; line: number | null };
+  call: number | null;
+  predict: boolean;
+};
