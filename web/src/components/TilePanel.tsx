@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CodeBlock } from "./CodeBlock";
 import { Explanation } from "./Explanation";
 import { CheckFlow } from "./CheckFlow";
@@ -19,6 +19,8 @@ type Props = {
   onRestoreFog: () => void;
   onReplay: (call?: number, startEvent?: number) => void;
   activeLine: number | null;
+  /** lines that ran only in the what-if run (marked in the code) */
+  whatifLines?: number[] | null;
   onCheckCleared: (stats: Stats) => Promise<void>;
 };
 
@@ -77,7 +79,7 @@ function Byline({ d }: { d: TileDetail }) {
   );
 }
 
-export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNavigate, onMarkUnderstood, onRestoreFog, onReplay, activeLine, onCheckCleared }: Props) {
+export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNavigate, onMarkUnderstood, onRestoreFog, onReplay, activeLine, whatifLines, onCheckCleared }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -85,6 +87,7 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
   }, [onClose]);
 
   const [marked, setMarked] = useState<{ lines: number[]; scroll: boolean } | null>(null);
+  const wiMarked = useMemo(() => (whatifLines?.length ? { lines: whatifLines, scroll: true } : null), [whatifLines]);
   const [checking, setChecking] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -182,7 +185,7 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
             />
             <SectionTitle>Code</SectionTitle>
             <div>
-              <CodeBlock source={d.source} startLine={d.start} blame={d.blame} commits={d.commits} activeLine={activeLine} marked={marked} />
+              <CodeBlock source={d.source} startLine={d.start} blame={d.blame} commits={d.commits} activeLine={activeLine} marked={marked ?? wiMarked} />
               <p className="mt-2 flex items-center gap-2 text-[11.5px] text-dim">
                 <span className="inline-block h-3 w-[3px] bg-fog/60" /> AI-written line · hover the bar for its commit
               </p>

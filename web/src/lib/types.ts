@@ -158,6 +158,30 @@ export type Replay = {
   steps: ReplayStep[];
 };
 
+export type WhatIfOptions = {
+  eligible: boolean;
+  reason: string | null;
+  args: { name: string; value: string; editable: boolean }[];
+};
+
+export type WhatIfRun = {
+  replay: Omit<Replay, "trace" | "calls">;
+  value: string | null;
+  exit: string | null;
+  lines: number[];
+  events: number;
+};
+
+export type WhatIfResult = {
+  changed: Record<string, { from: string; to: string }>;
+  recorded: { value: string | null; exit: string | null };
+  reproduced: boolean;
+  baseline: WhatIfRun;
+  whatif: WhatIfRun;
+  only_whatif_lines: number[];
+  only_baseline_lines: number[];
+};
+
 export type Cited = { lines: number[]; code: string; events: number[]; values: { event: number; value: string }[] };
 
 export type ExplanationResult = {

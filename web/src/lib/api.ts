@@ -10,6 +10,8 @@ import type {
   Replay,
   Stats,
   TileDetail,
+  WhatIfOptions,
+  WhatIfResult,
 } from "./types";
 
 async function json<T>(res: Response): Promise<T> {
@@ -109,3 +111,9 @@ export const removeAgentProfile = () =>
 
 export const fetchPulse = () =>
   fetch("/api/pulse", { cache: "no-store" }).then((r) => json<{ graph: number; state: number }>(r));
+
+export const fetchWhatIf = (id: string, call: number) =>
+  fetch(`/api/whatif?id=${encodeURIComponent(id)}&call=${call}`, { cache: "no-store" }).then((r) => json<WhatIfOptions>(r));
+
+export const runWhatIf = (id: string, call: number, args: Record<string, string>) =>
+  post<WhatIfResult>("/api/whatif", { id, call, args });

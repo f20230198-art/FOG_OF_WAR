@@ -23,7 +23,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [highlight, setHighlight] = useState<Set<string>>(new Set());
   const [replay, setReplay] = useState<{ id: string; call?: number; startEvent?: number } | null>(null);
-  const [replayLine, setReplayLine] = useState<{ fn: string; line: number | null } | null>(null);
+  const [replayLine, setReplayLine] = useState<{ fn: string; line: number | null; marks?: number[] } | null>(null);
   const mapRef = useRef<FogMapHandle>(null);
   const [onboarding, setOnboarding] = useState(false);
   const [agent, setAgent] = useState(false);
@@ -125,7 +125,10 @@ export default function Home() {
     else setSelected(null);
   }, [replay]);
 
-  const onReplayStep = useCallback((s: { fn: string; line: number | null } | null) => setReplayLine(s), []);
+  const onReplayStep = useCallback(
+    (s: { fn: string; line: number | null; marks?: number[] } | null) => setReplayLine(s),
+    [],
+  );
 
   const onMarkUnderstood = useCallback(async () => {
     if (!detail) return;
@@ -267,6 +270,7 @@ export default function Home() {
           onReplay={(call, startEvent) => detail && setReplay({ id: detail.id, call, startEvent })}
           onCheckCleared={onCheckCleared}
           activeLine={replay && replayLine && detail && replayLine.fn === detail.id ? replayLine.line : null}
+          whatifLines={replay && replayLine && detail && replayLine.fn === detail.id ? (replayLine.marks ?? null) : null}
         />
 
         {replay && open && (

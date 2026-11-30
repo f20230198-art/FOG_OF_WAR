@@ -17,8 +17,8 @@ import {
 import { motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HexGlyph } from "./TilePanel";
-import { fetchReplay } from "@/lib/api";
-import type { Replay, ReplayStep } from "@/lib/types";
+import { fetchReplay, fetchWhatIf, runWhatIf } from "@/lib/api";
+import type { Replay, ReplayStep, WhatIfOptions, WhatIfResult } from "@/lib/types";
 
 const NODE_W = 230;
 const NODE_H = 54;
@@ -149,7 +149,7 @@ type Props = {
   rightInset: number;
   onClose: () => void;
   onPickCall: (call: number) => void;
-  onStep: (s: { fn: string; line: number | null } | null) => void;
+  onStep: (s: { fn: string; line: number | null; marks?: number[] } | null) => void;
   onOpenTile: (id: string) => void;
 };
 
@@ -161,10 +161,23 @@ export function ReplayStage({ tileId, call, startEvent, rightInset, onClose, onP
   const [speed, setSpeed] = useState(1);
   const jumped = useRef(false);
   const trackRef = useRef<HTMLDivElement>(null);
+  // what-if: change one value of this recorded call and run it again
+  const [recorded, setRecorded] = useState<Replay | null>(null); // the recorded run, while a what-if is shown
+  const [wiOpen, setWiOpen] = useState(false);
+  const [wiOpts, setWiOpts] = useState<WhatIfOptions | null>(null);
+  const [wiVals, setWiVals] = useState<Record<string, string>>({});
+  const [wiBusy, setWiBusy] = useState(false);
+  const [wiErr, setWiErr] = useState<string | null>(null);
+  const [wiRes, setWiRes] = useState<WhatIfResult | null>(null);
 
   useEffect(() => {
     let live = true;
     setError(null);
+    setRecorded(null);
+    setWiOpen(false);
+    setWiOpts(null);
+    setWiRes(null);
+    setWiErr(null);
     fetchReplay(tileId, call)
       .then((r) => {
         if (!live) return;
@@ -197,8 +210,12 @@ export function ReplayStage({ tileId, call, startEvent, rightInset, onClose, onP
   }, [playing, step, speed, data, n]);
 
   useEffect(() => {
-    onStep(data ? { fn: data.root.fn, line: data.steps[step]?.root_line ?? null } : null);
-  }, [data, step, onStep]);
+    onStep(
+      data
+        ? { fn: data.root.fn, line: data.steps[step]?.root_line ?? null, marks: wiRes?.only_whatif_lines }
+        : null,
+    );
+  }, [data, step, onStep, wiRes]);
   useEffect(() => () => onStep(null), [onStep]);
 
   const jump = useCallback(
@@ -318,6 +335,55 @@ export function ReplayStage({ tileId, call, startEvent, rightInset, onClose, onP
   };
 
   const rootName = data ? nameOf(data.root.fn) : "";
+  const base = recorded ?? data; // the recorded call the what-if starts from
+
+  const openWhatIf = async () => {
+    if (!base) return;
+    setWiOpen(true);
+    setWiErr(null);
+    try {
+      const o = await fetchWhatIf(tileId, base.root.event);
+      setWiOpts(o);
+      setWiVals(Object.fromEntries(o.args.map((a) => [a.name, a.value])));
+    } catch (e) {
+      setWiErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const doWhatIf = async () => {
+    if (!base || !wiOpts) return;
+    const changes = Object.fromEntries(
+      wiOpts.args.filter((a) => a.editable && wiVals[a.name].trim() !== a.value).map((a) => [a.name, wiVals[a.name].trim()]),
+    );
+    if (!Object.keys(changes).length) {
+      setWiErr("Change at least one value first.");
+      return;
+    }
+    setWiBusy(true);
+    setWiErr(null);
+    try {
+      const res = await runWhatIf(tileId, base.root.event, changes);
+      setRecorded(base);
+      setWiRes(res);
+      setData({ ...res.whatif.replay, trace: base.trace, calls: base.calls });
+      jumped.current = false;
+      setStep(0);
+      setPlaying(true);
+    } catch (e) {
+      setWiErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setWiBusy(false);
+    }
+  };
+
+  const backToRecorded = () => {
+    if (!recorded) return;
+    setData(recorded);
+    setRecorded(null);
+    setWiRes(null);
+    setStep(0);
+    setPlaying(true);
+  };
 
   return (
     <motion.section
@@ -337,15 +403,34 @@ export function ReplayStage({ tileId, call, startEvent, rightInset, onClose, onP
               </span>
             )}
           </div>
-          {data && (
+          {data && !wiRes && (
             <p className="mt-1.5 text-[12.5px] text-dim">
               Recorded by <span className="font-mono text-fog">{data.trace.command.join(" ")}</span> on{" "}
               {new Date(data.trace.started_at).toLocaleString()}.
             </p>
           )}
+          {wiRes && (
+            <p className="mt-1.5 text-[12.5px] text-amber">
+              What-if run, not part of the recording:{" "}
+              <span className="font-mono">
+                {Object.entries(wiRes.changed)
+                  .map(([k, v]) => `${k}=${v.to}`)
+                  .join(", ")}
+              </span>
+            </p>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          {data && data.calls.length > 1 && (
+          {data && !wiOpen && (
+            <button
+              onClick={openWhatIf}
+              className="border border-line px-3 py-1.5 text-[13px] text-paper hover:border-fog/60"
+              title="Change a value in this call and run it again"
+            >
+              What if…
+            </button>
+          )}
+          {data && !wiRes && data.calls.length > 1 && (
             <select
               value={data.root.event}
               onChange={(e) => onPickCall(Number(e.target.value))}
@@ -367,11 +452,88 @@ export function ReplayStage({ tileId, call, startEvent, rightInset, onClose, onP
         </div>
       </header>
 
+      {wiOpen && (
+        <div className="border-b border-line bg-ink-2 px-7 py-4">
+          {!wiOpts && !wiErr && <p className="text-[13px] text-fog">Checking whether this call can be run again…</p>}
+          {wiOpts && !wiOpts.eligible && (
+            <p className="text-[13.5px] leading-relaxed text-fog">
+              <span className="text-paper">This call cannot be re-run here.</span> {wiOpts.reason}
+            </p>
+          )}
+          {wiOpts?.eligible && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+              <span className="text-[14px] font-semibold text-paper">What if</span>
+              {wiOpts.args.map((a) => (
+                <label key={a.name} className="flex items-center gap-1.5 font-mono text-[13px] text-fog">
+                  {a.name}=
+                  <input
+                    value={wiVals[a.name] ?? ""}
+                    disabled={!a.editable || wiBusy}
+                    onChange={(e) => setWiVals((v) => ({ ...v, [a.name]: e.target.value }))}
+                    onKeyDown={(e) => e.key === "Enter" && doWhatIf()}
+                    size={Math.min(28, Math.max(4, (wiVals[a.name] ?? "").length + 1))}
+                    className={`border bg-ink px-1.5 py-1 text-paper outline-none focus:border-amber ${
+                      wiVals[a.name] !== a.value ? "border-amber/70" : "border-line"
+                    }`}
+                  />
+                </label>
+              ))}
+              <button
+                onClick={doWhatIf}
+                disabled={wiBusy}
+                className="bg-amber px-3.5 py-1.5 text-[13px] font-medium text-ink disabled:bg-ink-3 disabled:text-dim"
+              >
+                {wiBusy ? "Running…" : "Run it"}
+              </button>
+            </div>
+          )}
+          {wiErr && <p className="mt-2 text-[13px] text-paper">{wiErr}</p>}
+          {wiRes && (
+            <div className="mt-3 text-[14px] leading-relaxed text-paper/90">
+              <p>
+                {rootName} {wiRes.whatif.exit === "raise" ? "raised" : "returned"}{" "}
+                <span className="font-mono text-amber">{short(wiRes.whatif.value, 60)}</span> instead of{" "}
+                <span className="font-mono">{short(wiRes.recorded.value, 60)}</span>
+                {wiRes.only_whatif_lines.length > 0 && (
+                  <>
+                    {" "}and ran line{wiRes.only_whatif_lines.length > 1 ? "s" : ""} {wiRes.only_whatif_lines.join(", ")}
+                    {wiRes.only_baseline_lines.length > 0 && <> instead of {wiRes.only_baseline_lines.join(", ")}</>}
+                  </>
+                )}
+                .
+              </p>
+              <p className="mt-1 text-[12.5px] text-dim">
+                {wiRes.reproduced
+                  ? "Running it again with the recorded values gave the recorded result, so the comparison is fair."
+                  : "Careful: running it again with the recorded values did not give the recorded result, so this function depends on state the replay cannot restore."}
+              </p>
+            </div>
+          )}
+          <div className="mt-3 flex gap-4 text-[12.5px]">
+            {wiRes && (
+              <button onClick={backToRecorded} className="text-amber underline decoration-amber/40 underline-offset-2">
+                Back to the recorded run
+              </button>
+            )}
+            <button
+              onClick={() => {
+                backToRecorded();
+                setWiOpen(false);
+                setWiErr(null);
+              }}
+              className="text-dim hover:text-paper"
+            >
+              Close what-if
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="relative min-h-0 flex-1">
         {error && <p className="p-8 text-sm text-fog">{error}</p>}
         {view && data && (
           <ReactFlow<FnNode, TraceEdge>
-            key={data.root.event}
+            key={`${wiRes ? "w" : "r"}${data.root.event}`}
             nodes={view.nodes}
             edges={view.edges}
             nodeTypes={nodeTypes}
@@ -388,7 +550,7 @@ export function ReplayStage({ tileId, call, startEvent, rightInset, onClose, onP
             }}
             style={{ background: "#0E1116" }}
           >
-            <FitOnLoad k={data.root.event} />
+            <FitOnLoad k={wiRes ? -1 - data.root.event : data.root.event} />
             <ViewportPortal>
               <motion.div
                 className="pointer-events-none absolute left-0 top-0"

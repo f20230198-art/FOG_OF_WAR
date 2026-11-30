@@ -21,6 +21,7 @@ Developers now ship code faster than they can understand it, and nothing measure
 |---|---|
 | **Fog map** | Every function is a hex tile. Git blame plus agent co-author trailers decide which lines an AI wrote. Tiles that are more than 30% AI-written and that you have not cleared are fogged. The top bar shows your comprehension debt as a share of lines. |
 | **Trace replay** | `fog trace -- pytest` records a real run. The replay moves through the functions that call actually ran, with the real arguments and return values. |
+| **What-if replay** | In a replay, change an argument of the recorded call and run it again. You see what it returns now, which lines ran differently, and whether a re-run with the recorded values reproduced the recording. It works only for functions with plain-value arguments that reach no files, processes, network or database. |
 | **Grounded explanations** | An LLM explains a function from its source and its recorded run. A checker confirms every line number, quoted fragment, trace event and value before you see it. |
 | **Predict, then check** | You predict what a recorded call returned, then answer two questions about it. The answers come from the trace, so grading is exact and uses no LLM. Two right answers lift the fog. |
 | **It learns you** | A Bayesian Knowledge Tracing model scores about 60 concepts per developer, and every graded answer updates it. A tile clears only when every concept it uses is also above 0.7. |
@@ -88,6 +89,7 @@ flowchart LR
 | Tracer | `fogofwar/tracer.py` | `sys.settrace` over a command you choose: calls, returns, raises and yields, with short reprs of values. Each file is hashed, so a run never describes code that has since changed. |
 | Questions | `fogofwar/questions.py` | Deterministic questions from the trace: what a call returned, which branch the arguments took, how many times it called something. No LLM is involved. |
 | Learner | `fogofwar/learner.py` | BKT per concept, with priors from onboarding. The guess rate is 1 over the number of options, and slip and learn rates are re-fitted with pyBKT once there are enough answers. Stored in `~/.fogofwar`. |
+| What-if | `fogofwar/whatif.py`, `_whatif_boot.py` | Rebuilds the arguments with `ast.literal_eval` (never `eval`) and refuses functions whose static call graph reaches I/O concepts. Re-runs in a separate process with a 15 s timeout, recording lines, twice: once with the recorded values and once with the change. |
 | Explainer | `fogofwar/explainer.py`, `llm.py` | Structured JSON with citations. Up to 3 attempts, then unverifiable claims are dropped. Backends are tried in order: Claude Code login (`claude -p`, tools off), Anthropic API, Gemini. |
 | Tagger | `fogofwar/tagger.py`, `concepts.py` | Three layers, described below. |
 | Web | `web/` | Next.js static export served by FastAPI. PixiJS fog shader on a hex map, React Flow replay, live updates while Claude edits. |

@@ -26,7 +26,8 @@ from .scanner import EXCLUDED_DIRS
 
 REPR_LIMIT = 80
 SECRET_NAME_RE = re.compile(r"pass(word|wd|phrase)|secret|api_?key|private_?key|credential", re.I)
-_OWN_FILES = {os.path.normcase(os.path.abspath(p)) for p in (__file__, Path(__file__).with_name("_trace_boot.py"))}
+_OWN_FILES = {os.path.normcase(os.path.abspath(p))
+              for p in (__file__, Path(__file__).with_name("_trace_boot.py"), Path(__file__).with_name("_whatif_boot.py"))}
 
 _repr = reprlib.Repr()
 _repr.maxstring = REPR_LIMIT
@@ -46,8 +47,12 @@ def truncate(s: str, limit: int = REPR_LIMIT) -> str:
 
 
 class Recorder:
-    def __init__(self, repo: Path, max_events: int = 5000):
+    def __init__(self, repo: Path, max_events: int = 5000, line_fns: set[str] | None = None):
+        """`line_fns`: function ids whose executed lines are also recorded (what-if runs only;
+        normal traces skip line events, which would slow tracing down a lot)."""
         self.root = os.path.abspath(repo)
+        self.line_fns = line_fns or set()
+        self.lines: dict[int, list[int]] = {}
         self.root_key = os.path.normcase(self.root) + os.sep
         self.max_events = max_events
         self.events: list[dict] = []
@@ -146,7 +151,11 @@ class Recorder:
         else:
             self.dropped_calls += 1
         stack.append([idx, fn, frame, None])
-        frame.f_trace_lines = False
+        if fn in self.line_fns and idx is not None:
+            self.lines[idx] = []
+            frame.f_trace_lines = True
+        else:
+            frame.f_trace_lines = False
         return self._local
 
     def _local(self, frame, event, arg):
@@ -155,6 +164,11 @@ class Recorder:
             return self._local
         if event == "exception":
             stack[-1][3] = arg
+            return self._local
+        if event == "line":
+            seen = self.lines.get(stack[-1][0])
+            if seen is not None and (not seen or seen[-1] != frame.f_lineno):
+                seen.append(frame.f_lineno)
             return self._local
         if event != "return":
             return self._local
@@ -208,4 +222,5 @@ class Recorder:
             "events": self.events,
             "functions": dict(self.calls.most_common()),
             "edges": [{"from": a, "to": b, "count": c} for (a, b), c in self.edges.most_common()],
+            **({"lines": {str(k): v for k, v in self.lines.items()}} if self.line_fns else {}),
         }

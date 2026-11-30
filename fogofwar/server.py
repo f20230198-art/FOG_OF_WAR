@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import agent_profile, concepts, explainer, learner, llm, questions, replay, store
+from . import agent_profile, concepts, explainer, learner, llm, questions, replay, store, whatif
 from .graph import FOG_THRESHOLD, debt_stats, is_fogged, is_understood, source_hash
 
 WEB_DIR = Path(os.environ.get("FOG_WEB_DIR", Path(__file__).resolve().parent.parent / "web" / "out"))
@@ -42,6 +42,12 @@ class _Cache:
         with self._lock:
             self._data[path] = (mtime, data)
         return data
+
+
+class WhatIfRequest(BaseModel):
+    id: str
+    call: int
+    args: dict[str, str]
 
 
 class TileRef(BaseModel):
@@ -281,6 +287,14 @@ def create_app(repo: Path) -> FastAPI:
             raise HTTPException(400, "Not a call event")
         if r["root"]["fn"] != id:
             raise HTTPException(400, "That event is a call of a different function")
+        return {
+            "trace": {k: tr[k] for k in ("id", "command", "started_at")},
+            "calls": calls,
+            **r,
+            "nodes": decorate_nodes(r, idx),
+        }
+
+    def decorate_nodes(r: dict, idx: dict) -> list[dict]:
         u = understood()
         nodes = []
         for n in r["nodes"]:
@@ -293,12 +307,44 @@ def create_app(repo: Path) -> FastAPI:
                 "on_map": f is not None,
                 "fogged": is_fogged(f, u) if f else False,
             })
-        return {
-            "trace": {k: tr[k] for k in ("id", "command", "started_at")},
-            "calls": calls,
-            **r,
-            "nodes": nodes,
-        }
+        return nodes
+
+    # ------------------------------------------------------------ what-if replay
+    def whatif_target(id: str, call: int):
+        g = graph()
+        idx = index(g)
+        f = idx["fn"].get(id)
+        if f is None:
+            raise HTTPException(404, "No such tile")
+        tr = trace_for(f)
+        if tr is None:
+            raise HTTPException(409, "No recorded run of the current code. Run `fog trace -- pytest` again.")
+        ev = tr["events"][call] if 0 <= call < len(tr["events"]) else None
+        if ev is None or ev["kind"] != "call" or ev["fn"] != id:
+            raise HTTPException(400, "That event is not a call of this function")
+        end = replay.exit_index(tr["events"]).get(call)
+        return f, idx, ev, (tr["events"][end] if end is not None else None)
+
+    @app.get("/api/whatif")
+    def get_whatif(id: str, call: int):
+        f, idx, ev, _ = whatif_target(id, call)
+        return whatif.options(f, idx, ev)
+
+    @app.post("/api/whatif")
+    def post_whatif(body: WhatIfRequest):
+        f, idx, ev, ex = whatif_target(body.id, body.call)
+        opts = whatif.options(f, idx, ev)
+        if not opts["eligible"]:
+            raise HTTPException(400, opts["reason"])
+        try:
+            res = whatif.run(repo, f, ev, ex, body.args)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        except RuntimeError as e:
+            raise HTTPException(422, str(e))
+        for side in ("baseline", "whatif"):
+            res[side]["replay"]["nodes"] = decorate_nodes(res[side]["replay"], idx)
+        return res
 
     def explain_target(id: str, call: int | None):
         g = graph()
