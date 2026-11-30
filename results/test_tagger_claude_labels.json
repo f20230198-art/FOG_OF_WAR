@@ -14,11 +14,11 @@
  "variants": {
   "ast": {
    "micro": {
-    "precision": 0.959,
+    "precision": 0.964,
     "recall": 0.749,
-    "f1": 0.841,
+    "f1": 0.843,
     "tp": 185,
-    "fp": 8,
+    "fp": 7,
     "fn": 62
    },
    "per_concept": {
@@ -86,12 +86,12 @@
      "support": 9
     },
     "sql": {
-     "precision": 0.857,
-     "recall": 0.857,
-     "f1": 0.857,
-     "tp": 6,
+     "precision": 0.833,
+     "recall": 0.714,
+     "f1": 0.769,
+     "tp": 5,
      "fp": 1,
-     "fn": 1,
+     "fn": 2,
      "support": 7
     },
     "higher-order": {
@@ -302,12 +302,12 @@
      "support": 2
     },
     "git": {
-     "precision": 0.0,
-     "recall": 0.0,
-     "f1": 0.0,
-     "tp": 0,
-     "fp": 1,
-     "fn": 1,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
      "support": 1
     },
     "atomic-writes": {
@@ -346,7 +346,7 @@
      "fn": 0,
      "support": 1
     },
-    "oauth": {
+    "mocking": {
      "precision": null,
      "recall": 0.0,
      "f1": null,
@@ -355,7 +355,7 @@
      "fn": 1,
      "support": 1
     },
-    "mocking": {
+    "oauth": {
      "precision": null,
      "recall": 0.0,
      "f1": null,
@@ -413,11 +413,11 @@
   },
   "ast+minilm(top1>=0.35)": {
    "micro": {
-    "precision": 0.919,
+    "precision": 0.923,
     "recall": 0.781,
-    "f1": 0.845,
+    "f1": 0.846,
     "tp": 193,
-    "fp": 17,
+    "fp": 16,
     "fn": 54
    },
    "per_concept": {
@@ -701,11 +701,11 @@
      "support": 2
     },
     "git": {
-     "precision": 0.5,
+     "precision": 1.0,
      "recall": 1.0,
-     "f1": 0.667,
+     "f1": 1.0,
      "tp": 1,
-     "fp": 1,
+     "fp": 0,
      "fn": 0,
      "support": 1
     },
@@ -839,11 +839,11 @@
   },
   "ast+minilm+llm": {
    "micro": {
-    "precision": 0.937,
+    "precision": 0.941,
     "recall": 0.846,
-    "f1": 0.889,
+    "f1": 0.891,
     "tp": 209,
-    "fp": 14,
+    "fp": 13,
     "fn": 38
    },
    "per_concept": {
@@ -1127,11 +1127,11 @@
      "support": 2
     },
     "git": {
-     "precision": 0.5,
+     "precision": 1.0,
      "recall": 1.0,
-     "f1": 0.667,
+     "f1": 1.0,
      "tp": 1,
-     "fp": 1,
+     "fp": 0,
      "fn": 0,
      "support": 1
     },
@@ -1171,7 +1171,7 @@
      "fn": 0,
      "support": 1
     },
-    "oauth": {
+    "mocking": {
      "precision": 1.0,
      "recall": 1.0,
      "f1": 1.0,
@@ -1180,7 +1180,7 @@
      "fn": 0,
      "support": 1
     },
-    "mocking": {
+    "oauth": {
      "precision": 1.0,
      "recall": 1.0,
      "f1": 1.0,
