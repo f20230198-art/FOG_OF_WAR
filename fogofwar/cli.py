@@ -1,4 +1,4 @@
-"""`fog` command line: init, trace, tag, open."""
+"""`fog` command line: init, trace, tag, profile, open."""
 
 from __future__ import annotations
 
@@ -116,6 +116,32 @@ def cmd_tag(args: argparse.Namespace) -> int:
     return 0 if not s["failed"] else 1
 
 
+# ------------------------------------------------------------------ profile (CLAUDE.md)
+
+def cmd_profile(args: argparse.Namespace) -> int:
+    from . import agent_profile
+
+    repo = _repo(args.path)
+    if args.remove:
+        print("removed the Fog of War block from CLAUDE.md" if agent_profile.remove(repo)
+              else "CLAUDE.md has no Fog of War block")
+        return 0
+    g = store.read_json(store.graph_path(repo))
+    if g is None:
+        raise SystemExit(f"fog: no map for {repo.name} yet. Run `fog init {args.path}` first.")
+    facts = agent_profile.build(g, store.load_state(repo)["understood"])
+    if facts is None:
+        raise SystemExit("fog profile: no learner profile yet. Run `fog open`, answer the onboarding, then try again.")
+    block = agent_profile.render(facts)
+    if not args.write:
+        print(block)
+        print("\n(preview only; `fog profile --write` puts this in CLAUDE.md and keeps it updated as you learn)")
+        return 0
+    p = agent_profile.write(repo, block)
+    print(f"wrote the Fog of War block to {p}; it refreshes after every answer while `fog open` runs")
+    return 0
+
+
 # ------------------------------------------------------------------ open
 
 def cmd_open(args: argparse.Namespace) -> int:
@@ -154,6 +180,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--all", action="store_true", help="include functions with no AI-written lines")
     p.add_argument("--limit", type=int, default=None, help="at most this many functions")
 
+    p = sub.add_parser("profile", help="tell Claude Code how to write code you can follow (CLAUDE.md)")
+    p.add_argument("path", nargs="?", default=".")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--write", action="store_true", help="write or update the block in CLAUDE.md")
+    g.add_argument("--remove", action="store_true", help="take the block out of CLAUDE.md")
+
     p = sub.add_parser("open", help="serve the map at http://localhost:4242")
     p.add_argument("path", nargs="?", default=".")
     p.add_argument("--port", type=int, default=4242)
@@ -167,6 +199,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_trace(args, command)
     if args.cmd == "tag":
         return cmd_tag(args)
+    if args.cmd == "profile":
+        return cmd_profile(args)
     return cmd_open(args)
 
 

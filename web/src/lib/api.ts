@@ -96,3 +96,13 @@ export const fetchCalibration = () =>
 
 export const submitCalibration = (answers: { id: string; qid: string; choice: number }[]) =>
   post<{ results: (Graded & { fn: string })[] }>("/api/calibration", { answers });
+
+export type AgentProfile = { available: boolean; present: boolean; file: string; markdown: string | null };
+
+export const fetchAgentProfile = () =>
+  fetch("/api/agent-profile", { cache: "no-store" }).then((r) => json<AgentProfile>(r));
+
+export const writeAgentProfile = () => fetch("/api/agent-profile", { method: "POST" }).then((r) => json<AgentProfile>(r));
+
+export const removeAgentProfile = () =>
+  fetch("/api/agent-profile", { method: "DELETE" }).then((r) => json<{ present: boolean }>(r));

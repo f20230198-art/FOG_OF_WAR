@@ -5,6 +5,7 @@ import { FogMap, type FogMapHandle } from "@/components/FogMap";
 import { PANEL_WIDTH, TilePanel } from "@/components/TilePanel";
 import { ReplayStage } from "@/components/Replay";
 import { Onboarding } from "@/components/Onboarding";
+import { AgentProfile } from "@/components/AgentProfile";
 import { Legend, RecentChanges, TopBar } from "@/components/Chrome";
 import { fetchCommitTiles, fetchMap, fetchProfile, fetchTile, markUnderstood, restoreFog } from "@/lib/api";
 import { layoutMap } from "@/lib/hexLayout";
@@ -25,6 +26,7 @@ export default function Home() {
   const [replayLine, setReplayLine] = useState<{ fn: string; line: number | null } | null>(null);
   const mapRef = useRef<FogMapHandle>(null);
   const [onboarding, setOnboarding] = useState(false);
+  const [agent, setAgent] = useState(false);
 
   // First visit: onboarding, unless there is a profile or it was skipped this session.
   useEffect(() => {
@@ -154,7 +156,16 @@ export default function Home() {
 
   return (
     <div className="flex h-full flex-col bg-ink">
-      <TopBar map={map} stats={stats} onProfile={() => setOnboarding(true)} />
+      <TopBar map={map} stats={stats} onProfile={() => setOnboarding(true)} onAgent={() => setAgent(true)} />
+      {agent && (
+        <AgentProfile
+          onClose={() => setAgent(false)}
+          onSetup={() => {
+            setAgent(false);
+            setOnboarding(true);
+          }}
+        />
+      )}
       {onboarding && (
         <Onboarding
           onDone={() => {

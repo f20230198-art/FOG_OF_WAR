@@ -27,7 +27,17 @@ function useTicking(value: number, ms = 800): number {
   return shown;
 }
 
-export function TopBar({ map, stats, onProfile }: { map: MapData | null; stats: Stats | null; onProfile: () => void }) {
+export function TopBar({
+  map,
+  stats,
+  onProfile,
+  onAgent,
+}: {
+  map: MapData | null;
+  stats: Stats | null;
+  onProfile: () => void;
+  onAgent: () => void;
+}) {
   const debt = useTicking(stats?.debt ?? 0);
   return (
     <header className="relative z-30 flex h-14 shrink-0 items-center justify-between border-b border-line bg-ink px-6">
@@ -35,6 +45,9 @@ export function TopBar({ map, stats, onProfile }: { map: MapData | null; stats: 
         <h1 className="font-map text-[16px] font-semibold lowercase leading-none tracking-[0.26em] text-paper">Fog of War</h1>
         <button onClick={onProfile} className="text-[13px] text-fog hover:text-paper">
           Your profile
+        </button>
+        <button onClick={onAgent} className="text-[13px] text-fog hover:text-paper">
+          For Claude Code
         </button>
       </div>
       {map && stats && (

@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import concepts, explainer, learner, llm, questions, replay, store
+from . import agent_profile, concepts, explainer, learner, llm, questions, replay, store
 from .graph import FOG_THRESHOLD, debt_stats, is_fogged, is_understood, source_hash
 
 WEB_DIR = Path(os.environ.get("FOG_WEB_DIR", Path(__file__).resolve().parent.parent / "web" / "out"))
@@ -381,6 +381,7 @@ def create_app(repo: Path) -> FastAPI:
             "predict": res["predict"], "correct": res["correct"], "trace": chk["trace"],
             "source_hash": source_hash(f), "concepts": concept_ids(f),
         })
+        agent_refresh()
         return {**res, "concepts": changes}
 
     @app.post("/api/clear")
@@ -401,7 +402,36 @@ def create_app(repo: Path) -> FastAPI:
             state["understood"][f["id"]] = {"at": int(time.time()), "source_hash": source_hash(f), "via": "check",
                                             "trace": chk["trace"]}
             store.save_state(repo, state)
+        agent_refresh()
         return {"cleared": True, "stats": debt_stats(g, state["understood"])}
+
+    # ------------------------------------------------------------ comprehension-aware agent (CLAUDE.md)
+    def agent_refresh() -> None:
+        """Keep the CLAUDE.md block in step with the learner model, once the developer has written it."""
+        try:
+            agent_profile.refresh(repo, graph(), understood())
+        except OSError:
+            pass  # a locked or read-only CLAUDE.md must never break answering
+
+    @app.get("/api/agent-profile")
+    def get_agent_profile():
+        facts = agent_profile.build(graph(), understood())
+        return {"available": facts is not None, "present": agent_profile.present(repo),
+                "file": agent_profile.FILENAME, "markdown": agent_profile.render(facts) if facts else None}
+
+    @app.post("/api/agent-profile")
+    def post_agent_profile():
+        facts = agent_profile.build(graph(), understood())
+        if facts is None:
+            raise HTTPException(400, "Set up your profile first, so there is something to tell Claude.")
+        block = agent_profile.render(facts)
+        agent_profile.write(repo, block)
+        return {"available": True, "present": True, "file": agent_profile.FILENAME, "markdown": block}
+
+    @app.delete("/api/agent-profile")
+    def delete_agent_profile():
+        agent_profile.remove(repo)
+        return {"present": False}
 
     # ------------------------------------------------------------ you: profile, calibration
     @app.get("/api/profile")
@@ -435,6 +465,7 @@ def create_app(repo: Path) -> FastAPI:
             "calibrated": prev.get("calibrated", False),
         }
         learner.save_profile(profile)
+        agent_refresh()
         return profile
 
     def calibration_set() -> list[tuple[dict, dict]]:
@@ -492,6 +523,7 @@ def create_app(repo: Path) -> FastAPI:
         if profile is not None:
             profile["calibrated"] = True
             learner.save_profile(profile)
+        agent_refresh()
         return {"results": results}
 
     @app.get("/api/commit")
@@ -513,6 +545,7 @@ def create_app(repo: Path) -> FastAPI:
             state = store.load_state(repo)
             state["understood"][body.id] = {"at": int(time.time()), "source_hash": source_hash(f), "via": "manual"}
             store.save_state(repo, state)
+        agent_refresh()
         return {"stats": debt_stats(g, state["understood"])}
 
     @app.delete("/api/understood")
@@ -522,6 +555,7 @@ def create_app(repo: Path) -> FastAPI:
             state = store.load_state(repo)
             state["understood"].pop(id, None)
             store.save_state(repo, state)
+        agent_refresh()
         return {"stats": debt_stats(g, state["understood"])}
 
     @app.get("/api/traces")
