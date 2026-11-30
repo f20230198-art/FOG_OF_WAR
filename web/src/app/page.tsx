@@ -6,6 +6,7 @@ import { PANEL_WIDTH, TilePanel } from "@/components/TilePanel";
 import { ReplayStage } from "@/components/Replay";
 import { Onboarding } from "@/components/Onboarding";
 import { AgentProfile } from "@/components/AgentProfile";
+import { Constellation } from "@/components/Constellation";
 import { Legend, RecentChanges, TopBar } from "@/components/Chrome";
 import { fetchCommitTiles, fetchMap, fetchProfile, fetchPulse, fetchTile, markUnderstood, restoreFog } from "@/lib/api";
 import { layoutMap } from "@/lib/hexLayout";
@@ -27,6 +28,7 @@ export default function Home() {
   const mapRef = useRef<FogMapHandle>(null);
   const [onboarding, setOnboarding] = useState(false);
   const [agent, setAgent] = useState(false);
+  const [you, setYou] = useState(false);
 
   // First visit: onboarding, unless there is a profile or it was skipped this session.
   useEffect(() => {
@@ -202,7 +204,16 @@ export default function Home() {
 
   return (
     <div className="flex h-full flex-col bg-ink">
-      <TopBar map={map} stats={stats} onProfile={() => setOnboarding(true)} onAgent={() => setAgent(true)} />
+      <TopBar map={map} stats={stats} onProfile={() => setYou(true)} onAgent={() => setAgent(true)} />
+      {you && (
+        <Constellation
+          onClose={() => setYou(false)}
+          onSetup={() => {
+            setYou(false);
+            setOnboarding(true);
+          }}
+        />
+      )}
       {agent && (
         <AgentProfile
           onClose={() => setAgent(false)}

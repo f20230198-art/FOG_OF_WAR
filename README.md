@@ -25,6 +25,7 @@ Developers now ship code faster than they can understand it, and nothing measure
 | **Grounded explanations** | An LLM explains a function from its source and its recorded run. A checker confirms every line number, quoted fragment, trace event and value before you see it. |
 | **Predict, then check** | You predict what a recorded call returned, then answer two questions about it. The answers come from the trace, so grading is exact and uses no LLM. Two right answers lift the fog. |
 | **It learns you** | A Bayesian Knowledge Tracing model scores about 60 concepts per developer, and every graded answer updates it. A tile clears only when every concept it uses is also above 0.7. |
+| **You** | **Your profile** draws your concepts as a night sky. Each concept is a star: brightness is how likely you are to know it, size is how much this repo uses it, and the ones above 0.7 glow amber. Concepts are grouped into constellations by area, with what to learn next alongside. |
 | **Claude Code plugin** | A hook fogs each function Claude writes, as it writes it. `/fog` runs the check in the terminal. |
 | **Comprehension-aware agent** | Writes your profile into `CLAUDE.md`. Claude Code then explains inline what you are still learning and leaves one small `TODO(human)` for your weakest concept. |
 | **Understanding Receipt** | A PR comment that says how much of the AI code the author and each reviewer cleared with a check, how much they only marked as understood, and which risky functions are still fogged. |
