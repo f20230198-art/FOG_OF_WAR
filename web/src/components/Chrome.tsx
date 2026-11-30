@@ -32,7 +32,7 @@ export function TopBar({ map, stats, onProfile }: { map: MapData | null; stats: 
   return (
     <header className="relative z-30 flex h-14 shrink-0 items-center justify-between border-b border-line bg-ink px-6">
       <div className="flex items-baseline gap-6">
-        <h1 className="font-serif text-[26px] italic leading-none text-paper">Fog of War</h1>
+        <h1 className="font-map text-[16px] font-semibold lowercase leading-none tracking-[0.26em] text-paper">Fog of War</h1>
         <button onClick={onProfile} className="text-[13px] text-fog hover:text-paper">
           Your profile
         </button>
@@ -87,7 +87,7 @@ export function RecentChanges({ map, onPick }: { map: MapData; onPick: (sha: str
   if (!map.recent_ai_commits.length) return null;
   return (
     <div className="pointer-events-auto flex max-w-full items-stretch gap-0 overflow-x-auto border border-line bg-ink-2/95 text-[12.5px] journal-scroll">
-      <div className="flex shrink-0 items-center px-4 font-serif text-[16px] italic text-paper">Recent AI changes</div>
+      <div className="flex shrink-0 items-center px-4 text-[13px] font-semibold text-paper">Recent AI changes</div>
       {map.recent_ai_commits.map((c) => (
         <button
           key={c.sha}

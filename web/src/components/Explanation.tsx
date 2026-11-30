@@ -113,7 +113,7 @@ export function Explanation({ tileId, hasRun, onLines, onEvent }: Props) {
   if (state === "idle" || state === "error" || state === "loading") {
     return (
       <div className="mt-5 border border-line bg-ink px-4 py-4">
-        <p className="text-[13px] leading-relaxed text-fog">
+        <p className="text-[15px] leading-relaxed text-fog">
           An LLM reads this function{hasRun ? " and its recorded run" : ""}, then a checker confirms every line number,
           code fragment and value it cites before you see it.
           {via ? ` It runs on ${via}, so there is no extra cost.` : ""}
@@ -146,7 +146,7 @@ export function Explanation({ tileId, hasRun, onLines, onEvent }: Props) {
 
   return (
     <div className="mt-5">
-      <p className="font-serif text-[21px] italic leading-snug text-paper">
+      <p className="max-w-[60ch] text-[18px] font-medium leading-[1.45] text-paper">
         <Rich text={e.summary} />
       </p>
       <ol className="mt-5 space-y-5">
@@ -159,8 +159,8 @@ export function Explanation({ tileId, hasRun, onLines, onEvent }: Props) {
           >
             <span className="pt-px font-mono text-[12px] text-dim">{k + 1}</span>
             <div>
-              <div className="text-[14px] font-medium text-paper">{st.title}</div>
-              <p className="mt-1 text-[13.5px] leading-relaxed text-paper/80">
+              <div className="text-[15px] font-semibold text-paper">{st.title}</div>
+              <p className="mt-1 max-w-[68ch] text-[15px] leading-[1.6] text-paper/85">
                 <Rich text={st.text} />
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -187,9 +187,9 @@ export function Explanation({ tileId, hasRun, onLines, onEvent }: Props) {
       </ol>
 
       {e.example.text && (
-        <div className="mt-6 border-l-2 border-amber/50 pl-4">
-          <div className="font-serif text-[16px] italic text-paper">In the recorded run</div>
-          <p className="mt-1 text-[13.5px] leading-relaxed text-paper/80">
+        <div className="mt-7">
+          <div className="text-[15px] font-semibold text-paper">In the recorded run</div>
+          <p className="mt-1 max-w-[68ch] text-[15px] leading-[1.6] text-paper/85">
             <Rich text={e.example.text} />
           </p>
           {call !== null && e.example.events.length > 0 && (

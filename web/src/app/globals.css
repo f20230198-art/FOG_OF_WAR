@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Design system (PRD section 13): a strategy-game map drawn by a cartographer.
-   One accent colour only: lantern amber. */
+   One accent colour only: lantern amber. Type: see app/layout.tsx. */
 @theme inline {
   --color-ink: #0e1116;
   --color-ink-2: #12161d;
@@ -10,40 +10,66 @@
   --color-amber: #f2b84b;
   --color-fog: #8a97a8;
   --color-paper: #e7e2d8;
-  --color-dim: #5d6876;
+  --color-dim: #7d8798;
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-serif: var(--font-instrument-serif);
+  --font-sans: var(--font-barlow), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "Cascadia Mono", monospace;
+  --font-serif: var(--font-spectral), Georgia, serif;
+  --font-map: var(--font-spectral-sc), Georgia, serif;
 }
 
 html,
 body {
   background: #0e1116;
   color: #e7e2d8;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-barlow), "Segoe UI", system-ui, sans-serif;
+  /* light text on a dark ground reads better with a hair more spacing */
+  letter-spacing: 0.006em;
+  word-spacing: 0.08em; /* Barlow sets a narrow space; open it so words never run together */
+  caret-color: #f2b84b;
+  scrollbar-color: #2b3440 #0e1116;
+}
+
+/* Trace values, counts and code line up in columns */
+.font-mono,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  word-spacing: 0;
+  letter-spacing: 0;
 }
 
 ::selection {
   background: rgba(242, 184, 75, 0.3);
+  color: #f6f1e7;
+}
+
+/* Keyboard focus: an amber hairline, never the browser's default ring */
+:focus-visible {
+  outline: 1.5px solid #f2b84b;
+  outline-offset: 2px;
+}
+button:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* Thin, quiet scrollbars inside the field journal */
 .journal-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #232b36 transparent;
+  scrollbar-color: #2b3440 transparent;
 }
 
-/* Region labels on the map, like an old atlas */
+/* Region names on the map: tracked capitals like a survey sheet. The dark halo
+   is the cartographer's way of keeping a label legible over terrain. */
 .map-label {
-  font-family: var(--font-instrument-serif), Georgia, serif;
-  font-style: italic;
+  font-family: var(--font-spectral-sc), Georgia, serif;
+  font-weight: 600;
+  text-transform: lowercase; /* Spectral SC draws lowercase as small capitals */
+  letter-spacing: 0.24em;
   white-space: nowrap;
   pointer-events: none;
   text-shadow:
     0 0 6px #0e1116,
     0 0 14px #0e1116;
-  letter-spacing: 0.01em;
 }
 
 @keyframes slide {
@@ -55,13 +81,24 @@ body {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .animate-\[slide_1\.6s_ease-in-out_infinite\] {
+    animation: none;
+  }
+}
+
 .code-line:hover {
   background: rgba(231, 226, 216, 0.03);
 }
 
+/* File names on the map: small italics, the convention for secondary features */
 .file-label {
+  font-family: var(--font-spectral), Georgia, serif;
+  font-style: italic;
   pointer-events: none;
-  text-shadow: 0 0 3px #0e1116, 0 0 6px #0e1116;
+  text-shadow:
+    0 0 3px #0e1116,
+    0 0 6px #0e1116;
   transition: opacity 200ms ease;
 }
 [data-zoom="far"] .file-label {
@@ -74,5 +111,5 @@ body {
   font-size: 10px;
 }
 .react-flow__attribution a {
-  color: #5d6876 !important;
+  color: #7d8798 !important;
 }

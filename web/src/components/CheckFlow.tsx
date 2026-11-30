@@ -14,10 +14,10 @@ type Props = {
 };
 
 const KIND_HINT: Record<Question["kind"], string> = {
-  return: "from a real recorded call",
+  return: "",
   branch: "the arguments decide this",
-  count: "from a real recorded call",
-  calls: "from the code",
+  count: "",
+  calls: "from the code, not the run",
 };
 
 function Evidence({ g, onReplay, onLines }: { g: Graded; onReplay: Props["onReplay"]; onLines: Props["onLines"] }) {
@@ -68,10 +68,10 @@ function QuestionCard({
   return (
     <div className="border border-line bg-ink px-4 py-4">
       <div className="flex items-baseline justify-between gap-4">
-        <span className="font-serif text-[18px] italic text-paper">{label}</span>
+        <span className="text-[15px] font-semibold text-paper">{label}</span>
         <span className="text-[11px] text-dim">{KIND_HINT[q.kind]}</span>
       </div>
-      <p className="mt-2 text-[14px] text-paper">{q.prompt}</p>
+      <p className="mt-2 text-[15px] text-paper">{q.prompt}</p>
       {q.code && (
         <div className="mt-2 break-all border border-line bg-ink-2 px-3 py-2 font-mono text-[12px] leading-relaxed text-paper/90">
           {q.code}
@@ -102,7 +102,7 @@ function QuestionCard({
         })}
       </div>
       {graded && (
-        <div className="mt-3 text-[13px] leading-relaxed">
+        <div className="mt-3 text-[14.5px] leading-relaxed">
           {predict ? (
             <p className="text-paper/85">
               {graded.correct ? "Your prediction matches the recorded run." : "Not what happened."} {graded.why.text}{" "}
@@ -292,12 +292,12 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
           ) : null,
         )}
       {outcome === "cleared" && (
-        <p className="border-l-2 border-amber pl-3 text-[13.5px] text-paper">
+        <p className="text-[15px] font-medium text-amber">
           Fog lifted. Both answers match what the code did in the recorded run.
         </p>
       )}
       {outcome === "concepts" && (
-        <div className="border-l-2 border-fog/50 pl-3 text-[13.5px] text-paper/85">
+        <div className="text-[15px] leading-relaxed text-paper/85">
           <p>
             Both answers were right, but the fog stays until every concept this code uses is above {threshold.toFixed(1)}:{" "}
             {below.map((c) => `${c.label} is at ${c.p.toFixed(2)}`).join(", ")}.
@@ -308,7 +308,7 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
         </div>
       )}
       {outcome === "kept" && (
-        <div className="border-l-2 border-fog/50 pl-3 text-[13.5px] text-paper/85">
+        <div className="text-[15px] leading-relaxed text-paper/85">
           <p>The fog stays. Read the explanation or watch the replay, then try again.</p>
           <button onClick={() => setRound((r) => r + 1)} className="mt-2 text-amber underline decoration-amber/40 underline-offset-2">
             Try again{(check.pool ?? 0) > 2 ? " with different questions" : ""}

@@ -7,7 +7,7 @@ const fogTheme: ThemeRegistration = {
   type: "dark",
   colors: { "editor.background": "#0E1116", "editor.foreground": "#C9CED6" },
   tokenColors: [
-    { scope: ["comment", "punctuation.definition.comment", "string.quoted.docstring"], settings: { foreground: "#5D6876", fontStyle: "italic" } },
+    { scope: ["comment", "punctuation.definition.comment", "string.quoted.docstring"], settings: { foreground: "#7D8798", fontStyle: "italic" } },
     { scope: ["keyword", "storage", "storage.type", "keyword.control", "keyword.operator.logical", "constant.language"], settings: { foreground: "#8A97A8" } },
     { scope: ["string", "constant.character.escape"], settings: { foreground: "#D8CBA8" } },
     { scope: ["constant.numeric"], settings: { foreground: "#D8CBA8" } },

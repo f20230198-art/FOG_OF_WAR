@@ -35,7 +35,7 @@ export function HexGlyph({ lit, size = 10 }: { lit: boolean; size?: number }) {
 function SectionTitle({ children, note }: { children: React.ReactNode; note?: React.ReactNode }) {
   return (
     <div className="mb-2 mt-7 flex items-baseline justify-between gap-4">
-      <h3 className="font-serif text-[19px] italic text-paper">{children}</h3>
+      <h3 className="text-[15px] font-semibold text-paper">{children}</h3>
       {note && <span className="text-[11.5px] text-dim">{note}</span>}
     </div>
   );
@@ -117,7 +117,7 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
                 </svg>
               </button>
             </div>
-            <h2 className="mt-1 break-words font-serif text-[32px] italic leading-tight text-paper">{d.qualname}</h2>
+            <h2 className="mt-1.5 break-words text-[26px] font-semibold leading-[1.15] tracking-[-0.01em] text-paper">{d.qualname.replace(/\.<locals>\./g, " › ")}</h2>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-fog">
               <Byline d={d} />
               <span className="text-line">|</span>
@@ -154,7 +154,7 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
             )}
             {checking && (
               <>
-                <SectionTitle note="answers come from the recorded run">Clear the fog</SectionTitle>
+                <SectionTitle>Clear the fog</SectionTitle>
                 <CheckFlow
                   key={d.id}
                   tileId={d.id}
@@ -166,8 +166,8 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
                 />
               </>
             )}
-            {d.doc && <p className="mt-5 text-[14px] leading-relaxed text-paper/80">{d.doc}</p>}
-            <SectionTitle note="every citation checked">Explanation</SectionTitle>
+            {d.doc && <p className="mt-5 max-w-[68ch] text-[15px] leading-relaxed text-paper/85">{d.doc}</p>}
+            <SectionTitle>Explanation</SectionTitle>
             <Explanation
               key={d.id}
               tileId={d.id}

@@ -51,11 +51,10 @@ function FnNodeView({ data }: NodeProps<FnNode>) {
     data.state === "active" ? "border-amber" : data.state === "visited" ? "border-paper/30" : "border-line";
   return (
     <div
-      className={`flex flex-col justify-center gap-0.5 border bg-ink-2 px-3 transition-[border-color,box-shadow] duration-300 ${border}`}
+      className={`flex flex-col justify-center gap-0.5 border px-3 transition-[border-color,background-color] duration-300 ${border} ${data.state === "active" ? "bg-ink-3" : "bg-ink-2"}`}
       style={{
         width: NODE_W,
         height: NODE_H,
-        boxShadow: data.state === "active" ? "0 0 22px rgba(242,184,75,0.28)" : "none",
         opacity: data.state === "idle" ? 0.55 : 1,
       }}
     >
@@ -331,7 +330,7 @@ export function ReplayStage({ tileId, call, startEvent, rightInset, onClose, onP
       <header className="flex items-start justify-between gap-6 border-b border-line px-7 py-4">
         <div className="min-w-0">
           <div className="flex items-baseline gap-3">
-            <h2 className="font-serif text-[28px] italic leading-none text-paper">Replay</h2>
+            <h2 className="text-[22px] font-semibold leading-none text-paper">Replay</h2>
             {data && (
               <span className="truncate font-mono text-[13px] text-fog">
                 {rootName}({argText(data.root.args, 70)})
@@ -340,8 +339,8 @@ export function ReplayStage({ tileId, call, startEvent, rightInset, onClose, onP
           </div>
           {data && (
             <p className="mt-1.5 text-[12.5px] text-dim">
-              A real recorded run: <span className="font-mono text-fog">{data.trace.command.join(" ")}</span> on{" "}
-              {new Date(data.trace.started_at).toLocaleString()}. Every value below is what the code actually saw.
+              Recorded by <span className="font-mono text-fog">{data.trace.command.join(" ")}</span> on{" "}
+              {new Date(data.trace.started_at).toLocaleString()}.
             </p>
           )}
         </div>

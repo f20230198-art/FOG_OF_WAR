@@ -77,8 +77,8 @@ export const FogMap = forwardRef<FogMapHandle, Props>(function FogMap({ layout, 
           {layout.fileLabels.map((l) => (
             <div
               key={l.file}
-              className="file-label absolute whitespace-nowrap font-mono text-fog"
-              style={{ left: l.x, top: l.y, fontSize: 5.5, transform: "translate(-50%, -50%)" }}
+              className="file-label absolute whitespace-nowrap text-fog"
+              style={{ left: l.x, top: l.y, fontSize: 6.5, transform: "translate(-50%, -50%)" }}
             >
               {l.label}
             </div>
@@ -90,8 +90,8 @@ export const FogMap = forwardRef<FogMapHandle, Props>(function FogMap({ layout, 
               style={{
                 left: l.x,
                 top: l.y,
-                fontSize: l.size,
-                opacity: l.region ? 0.82 : 0.65,
+                fontSize: l.size * 0.62,
+                opacity: l.region ? 0.86 : 0.7,
                 transform: "translate(-50%, -50%)",
               }}
             >
@@ -120,7 +120,7 @@ export const FogMap = forwardRef<FogMapHandle, Props>(function FogMap({ layout, 
       {failed && (
         <div className="absolute inset-0 flex items-center justify-center p-10 text-center">
           <div>
-            <p className="font-serif text-2xl italic text-paper">The map needs WebGL to draw the fog.</p>
+            <p className="text-[22px] font-semibold text-paper">The map needs WebGL to draw the fog.</p>
             <p className="mt-2 text-sm text-fog">{failed}</p>
           </div>
         </div>

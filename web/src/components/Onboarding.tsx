@@ -131,14 +131,17 @@ export function Onboarding({ onDone, onSkip }: Props) {
     <div className="fixed inset-0 z-50 overflow-y-auto bg-ink">
       <div className="mx-auto max-w-3xl px-8 py-14">
         <div className="flex items-baseline justify-between">
-          <span className="font-serif text-[22px] italic text-paper">Fog of War</span>
+          <span className="font-map text-[16px] font-semibold lowercase tracking-[0.26em] text-paper">Fog of War</span>
           <button onClick={onSkip} className="text-[13px] text-dim hover:text-paper">
             Skip for now
           </button>
         </div>
-        <div className="mt-8 flex gap-6 text-[12px]">
+        <div className="mt-8 flex flex-wrap gap-x-6 gap-y-1.5 text-[13px]">
           {steps.map((s, i) => (
-            <span key={s} className={i === step ? "text-amber" : i < step ? "text-fog" : "text-dim"}>
+            <span
+              key={s}
+              className={`whitespace-nowrap ${i === step ? "text-amber" : i < step ? "text-fog" : "text-dim"}`}
+            >
               {i + 1}. {s}
             </span>
           ))}
@@ -148,8 +151,8 @@ export function Onboarding({ onDone, onSkip }: Props) {
 
         {step === 0 && (
           <section className="mt-8">
-            <h1 className="font-serif text-[40px] italic leading-tight text-paper">How much code have you written?</h1>
-            <p className="mt-2 text-[14px] text-fog">
+            <h1 className="text-[34px] font-semibold leading-[1.15] tracking-[-0.01em] text-paper">How much code have you written?</h1>
+            <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-fog">
               This is only a first guess. Your answers correct it as you go.
             </p>
             <div className="mt-6 grid grid-cols-2 gap-3">
@@ -160,7 +163,7 @@ export function Onboarding({ onDone, onSkip }: Props) {
             <button
               disabled={!experience}
               onClick={() => setStep(1)}
-              className="mt-8 bg-amber px-5 py-2.5 text-[14px] font-medium text-ink disabled:opacity-40"
+              className="mt-8 bg-amber px-5 py-2.5 text-[14px] font-medium text-ink disabled:cursor-not-allowed disabled:bg-ink-3 disabled:text-dim"
             >
               Next
             </button>
@@ -169,8 +172,8 @@ export function Onboarding({ onDone, onSkip }: Props) {
 
         {step === 1 && data && (
           <section className="mt-8">
-            <h1 className="font-serif text-[40px] italic leading-tight text-paper">What do you already know?</h1>
-            <p className="mt-2 text-[14px] text-fog">
+            <h1 className="text-[34px] font-semibold leading-[1.15] tracking-[-0.01em] text-paper">What do you already know?</h1>
+            <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-fog">
               These are the concepts this repo actually uses. Tap once if you know it well, twice if you are shaky, three times if
               it is new to you. Leave the rest.
             </p>
@@ -210,7 +213,7 @@ export function Onboarding({ onDone, onSkip }: Props) {
 
         {step === 2 && (
           <section className="mt-8">
-            <h1 className="font-serif text-[40px] italic leading-tight text-paper">How do you like things explained?</h1>
+            <h1 className="text-[34px] font-semibold leading-[1.15] tracking-[-0.01em] text-paper">How do you like things explained?</h1>
             <div className="mt-6 grid grid-cols-3 gap-3">
               {STYLES.map((s) => (
                 <Choice key={s.id} active={style === s.id} onClick={() => setStyle(s.id)} label={s.label} note={s.note} />
@@ -239,8 +242,8 @@ export function Onboarding({ onDone, onSkip }: Props) {
           <section className="mt-8">
             {cal.length === 0 ? (
               <>
-                <h1 className="font-serif text-[36px] italic leading-tight text-paper">No calibration questions yet</h1>
-                <p className="mt-2 text-[14px] text-fog">
+                <h1 className="text-[34px] font-semibold leading-[1.15] tracking-[-0.01em] text-paper">No calibration questions yet</h1>
+                <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-fog">
                   This repo has no recorded run to ask about. Run <code className="font-mono">fog trace -- pytest</code> and calibrate
                   later from Your profile. Your self-report is saved and used as the starting point.
                 </p>
@@ -251,7 +254,7 @@ export function Onboarding({ onDone, onSkip }: Props) {
             ) : (
               <>
                 <div className="flex items-baseline justify-between">
-                  <h1 className="font-serif text-[36px] italic leading-tight text-paper">
+                  <h1 className="text-[34px] font-semibold leading-[1.15] tracking-[-0.01em] text-paper">
                     Question {qi + 1} of {cal.length}
                   </h1>
                   <span className="text-[12px] text-dim">from this repo&apos;s recorded run</span>
@@ -284,10 +287,10 @@ export function Onboarding({ onDone, onSkip }: Props) {
 
         {results && (
           <section className="mt-8">
-            <h1 className="font-serif text-[40px] italic leading-tight text-paper">
+            <h1 className="text-[34px] font-semibold leading-[1.15] tracking-[-0.01em] text-paper">
               {results.filter((r) => r.correct).length} of {results.length} matched the recorded run
             </h1>
-            <p className="mt-2 text-[14px] text-fog">Your concept scores moved from your self-report to this:</p>
+            <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-fog">Your concept scores moved from your self-report to this:</p>
             <ul className="mt-5 divide-y divide-line border-y border-line">
               {Object.values(
                 results

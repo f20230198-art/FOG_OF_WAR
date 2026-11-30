@@ -186,14 +186,14 @@ export default function Home() {
 
         {map && map.tiles.length === 0 && (
           <div className="absolute inset-0 flex items-center justify-center">
-            <p className="font-serif text-2xl italic text-fog">No Python functions found in {map.repo.name}.</p>
+            <p className="text-[22px] font-semibold text-fog">No Python functions found in {map.repo.name}.</p>
           </div>
         )}
 
         {loadError && (
           <div className="absolute inset-0 flex items-center justify-center p-10">
             <div className="max-w-lg text-center">
-              <p className="font-serif text-3xl italic text-paper">No map to show yet.</p>
+              <p className="text-[26px] font-semibold text-paper">No map to show yet.</p>
               <p className="mt-3 text-sm leading-relaxed text-fog">{loadError}</p>
               <p className="mt-4 font-mono text-[13px] text-dim">fog init &lt;repo&gt; &amp;&amp; fog open &lt;repo&gt;</p>
             </div>
