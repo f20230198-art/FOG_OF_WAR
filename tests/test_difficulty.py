@@ -13,12 +13,12 @@ def fn(src, calls=(), concepts=()):
             "concepts": [{"id": c} for c in concepts]}
 
 
-def test_plain_code_is_trivial_and_branchy_code_scores_higher():
+def test_plain_code_is_simple_and_branchy_code_scores_higher():
     trivial = difficulty.score(fn("""
         def f(x):
             return x + 1
     """))
-    assert trivial["tier"] == "trivial" and trivial["score"] == 0
+    assert trivial["tier"] == "simple" and trivial["score"] == 0
 
     report = difficulty.score(fn("""
         def f(payload):
@@ -58,6 +58,8 @@ def test_risky_concept_makes_it_complex_whatever_the_size():
 
 def test_graph_without_difficulty_keeps_two_checks():
     assert difficulty.tier_of({"id": "x"})["checks"] == 2
+    assert difficulty.tier_of({"difficulty": {"tier": "trivial"}})["checks"] == 2  # tier from an older scan
+    assert sorted(t["checks"] for t in difficulty.TIERS) == [2, 3, 4]
 
 
 def test_recorder_keeps_locals_but_not_arguments_or_secrets(tmp_path):
@@ -97,10 +99,15 @@ def test_pick_mixes_kinds_and_respects_the_count():
 def test_check_size_follows_the_tier(tmp_path):
     f, idx, trace, _, _ = setup(tmp_path)
     f = dict(f)
-    f["difficulty"] = {"tier": "trivial", "score": 1}
+    f["difficulty"] = {"tier": "simple", "score": 1}
     chk = questions.make_check(f, idx, trace)
-    assert chk["available"] and len(chk["questions"]) == 1 and chk["needed"] == 1 and not chk["partial"]
-    assert chk["tier"]["label"] == "Trivial"
+    assert chk["available"] and len(chk["questions"]) == 2 and chk["needed"] == 2 and not chk["partial"]
+    assert chk["tier"]["label"] == "Simple"
+    assert chk["predict"] is None  # no separate predict card: every question is a check
+
+    f["difficulty"] = {"tier": "moderate", "score": 7}
+    chk = questions.make_check(f, idx, trace)
+    assert chk["needed"] == 3 and len(chk["questions"]) == 3 and len({q["kind"] for q in chk["questions"]}) >= 2
 
     f["difficulty"] = {"tier": "complex", "score": 14}
     chk = questions.make_check(f, idx, trace)

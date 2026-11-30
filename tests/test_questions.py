@@ -11,9 +11,11 @@ from test_explainer import setup
 
 def test_questions_come_from_the_run(tmp_path):
     fn, idx, trace, _, _ = setup(tmp_path)
+    fn = {**fn, "difficulty": {"tier": "moderate", "score": 7}}  # 3 checks: every kind this run supports
     chk = questions.make_check(fn, idx, trace)
     assert chk["available"]
-    every = [chk["predict"]] + chk["questions"]
+    assert chk["predict"] is None
+    every = chk["questions"]
     assert sorted(q["kind"] for q in every) == ["branch", "count", "return"]
     # the return question's Token repr is long, so the readable questions go first
     assert every[-1]["kind"] == "return"

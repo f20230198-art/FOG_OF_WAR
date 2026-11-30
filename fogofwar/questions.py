@@ -12,9 +12,10 @@ its answer is what the trace shows that call did:
             recorded at the return event); never written in a test's asserts
   calls   - fallback without a trace: which function it calls (static graph)
 
-The predict card uses the first question. How many checks follow depends on
-the function's difficulty tier (difficulty.py): 1 for trivial code, up to 4 for
-complex or risky code, mixing question kinds where the run allows. When the run
+There is no separate predict card any more: every question is a check. How
+many depends on the function's difficulty tier (difficulty.py): 2 for simple
+code, 3 for moderate, 4 for complex or risky code, mixing question kinds where
+the run allows. When the run
 cannot supply that many, the check asks what it has and is marked partial.
 """
 
@@ -281,17 +282,17 @@ def make_check(fn: dict, idx: dict, trace: dict | None, round: int = 0) -> dict:
     tier_info = {"tier": tier["tier"], "label": tier["label"], "checks": need, "slips": tier["slips"],
                  "score": (fn.get("difficulty") or {}).get("score")}
 
-    if not cands or not runs:  # the static fallback only tops up a check, never makes one on its own
+    # at least two checks, and a recorded run: the static fallback only tops a check up
+    if len(cands) < 2 or not runs:
         reason =("Not enough recorded behaviour to ask about this function yet. Record a run that calls it "
                   "(fog trace -- pytest) to get questions with exact answers.") if not runs else \
-                 ("The recorded run does not vary enough here to ask a question with an exact answer. "
+                 ("The recorded run does not vary enough here to ask two questions with exact answers. "
                   "Add a test that calls it with different arguments.")
         return {"available": False, "reason": reason, "predict": None, "questions": [],
                 "trace": trace["id"] if trace else None, "tier": tier_info}
 
-    # the predict card only when the checks still get every question they need
-    predict = cands[0] if len(cands) > need else None
-    pool = cands[1:] if predict else cands
+    predict = None  # every question is a check; "predict" stays in the result for older clients
+    pool = cands
     quiz = _pick(pool, need, tier["kinds"], round)
     partial = len(quiz) < need
     note = None

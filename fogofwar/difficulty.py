@@ -12,7 +12,7 @@ The score is computed from the function's own code at scan time, with no LLM:
 
 Decision points weigh most: 30 lines of plain setup are easier to follow than
 8 lines with three branches. The score maps to a tier, and the tier sets how
-many correct checks clear the tile (see TIERS).
+many correct checks clear the tile: 2, 3 or 4 (see TIERS).
 """
 
 from __future__ import annotations
@@ -24,12 +24,11 @@ from . import concepts as concepts_mod
 
 # name, lowest score, checks needed to clear, distinct question kinds required, wrong answers allowed
 TIERS = [
-    {"tier": "trivial", "label": "Trivial", "min": 0, "checks": 1, "kinds": 1, "slips": 0},
-    {"tier": "simple", "label": "Simple", "min": 3, "checks": 2, "kinds": 1, "slips": 0},
+    {"tier": "simple", "label": "Simple", "min": 0, "checks": 2, "kinds": 1, "slips": 0},
     {"tier": "moderate", "label": "Moderate", "min": 6, "checks": 3, "kinds": 2, "slips": 0},
     {"tier": "complex", "label": "Complex", "min": 12, "checks": 4, "kinds": 2, "slips": 1},
 ]
-DEFAULT_TIER = TIERS[1]  # graphs scanned before difficulty existed keep today's two checks
+DEFAULT_TIER = TIERS[0]  # graphs scanned before difficulty existed keep two checks
 
 _BLOCKS = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.Try, ast.With, ast.AsyncWith)
 _NESTED_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)
