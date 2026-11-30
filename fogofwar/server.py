@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import store
+from . import replay, store
 from .graph import FOG_THRESHOLD, debt_stats, is_fogged, is_understood, source_hash
 
 WEB_DIR = Path(os.environ.get("FOG_WEB_DIR", Path(__file__).resolve().parent.parent / "web" / "out"))
@@ -172,6 +172,48 @@ def create_app(repo: Path) -> FastAPI:
             "callees": sorted(callees.values(), key=lambda c: (-c["traced"], c["id"])),
             "trace": {"id": tr["id"], "calls": tr["functions"].get(id, 0), "samples": samples,
                       "command": tr["command"]} if tr else None,
+        }
+
+    @app.get("/api/replay")
+    def get_replay(id: str, call: int | None = None, trace: str | None = None):
+        """One recorded call of `id`, as ordered steps for the replay animation."""
+        g = graph()
+        idx = index(g)
+        if trace is not None:
+            if not TRACE_NAME_RE.match(trace):
+                raise HTTPException(400, "Bad trace name")
+            tr = cache.get(store.traces_dir(repo) / f"{trace}.json")
+        else:
+            tr = latest_trace()
+        if tr is None:
+            raise HTTPException(404, "No recorded run yet. Run `fog trace -- pytest` first.")
+        calls = replay.calls_of(tr, id)
+        if not calls:
+            raise HTTPException(404, "This function was not called in the recorded run.")
+        chosen = call if call is not None else replay.choose_call(calls)
+        try:
+            r = replay.build_replay(tr, chosen)
+        except ValueError:
+            raise HTTPException(400, "Not a call event")
+        if r["root"]["fn"] != id:
+            raise HTTPException(400, "That event is a call of a different function")
+        u = understood()
+        nodes = []
+        for n in r["nodes"]:
+            f = idx["fn"].get(n["id"])
+            nodes.append({
+                **n,
+                "name": f["qualname"] if f else n["id"].split("::")[-1],
+                "file": n["id"].split("::")[0],
+                "line": f["lineno"] if f else None,
+                "on_map": f is not None,
+                "fogged": is_fogged(f, u) if f else False,
+            })
+        return {
+            "trace": {k: tr[k] for k in ("id", "command", "started_at")},
+            "calls": calls,
+            **r,
+            "nodes": nodes,
         }
 
     @app.get("/api/commit")
