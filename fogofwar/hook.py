@@ -57,17 +57,29 @@ def handle(event: dict, *, spawn: bool = True) -> dict | None:
     return {"repo": str(repo), "file": rel, "fingerprints": added}
 
 
-def start_rebuild(repo: Path) -> None:
-    """Rebuild the map in a detached process so Claude is never kept waiting."""
+def start_rebuild(repo: Path, in_process: bool = False) -> None:
+    """Rebuild the map in the background so the agent is never kept waiting. A hook exits at once,
+    so it uses a detached process; a long-lived server (MCP) uses a thread, because MCP clients
+    kill the server's whole process tree when the session ends."""
     store.fog_dir(repo).mkdir(parents=True, exist_ok=True)
     (store.fog_dir(repo) / "rebuild.dirty").touch()
+    if in_process:
+        import threading
+        threading.Thread(target=rebuild, args=(repo,), daemon=True, name="fog-rebuild").start()
+        return
     kw: dict = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
                 "cwd": str(repo), "close_fds": True}
-    if os.name == "nt":
-        kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000  # DETACHED, NEW_PROCESS_GROUP, NO_WINDOW
-    else:
-        kw["start_new_session"] = True
-    subprocess.Popen([sys.executable, "-m", "fogofwar.cli", "_rebuild", str(repo)], **kw)
+    cmd = [sys.executable, "-m", "fogofwar.cli", "_rebuild", str(repo)]
+    if os.name != "nt":
+        subprocess.Popen(cmd, start_new_session=True, **kw)
+        return
+    detached = 0x00000008 | 0x00000200 | 0x08000000  # DETACHED, NEW_PROCESS_GROUP, NO_WINDOW
+    try:
+        # MCP clients run their server inside a Windows job that is killed when the session ends;
+        # break away from it so the rebuild still finishes
+        subprocess.Popen(cmd, creationflags=detached | 0x01000000, **kw)  # CREATE_BREAKAWAY_FROM_JOB
+    except OSError:
+        subprocess.Popen(cmd, creationflags=detached, **kw)  # the job does not allow breaking away
 
 
 def rebuild(repo: Path) -> bool:
@@ -111,7 +123,10 @@ def main_hook() -> int:
 # ------------------------------------------------------------------ terminal check (/fog)
 
 def client(repo: Path):
+    import logging
+
     from fastapi.testclient import TestClient
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # in-process calls; MCP keeps stderr for real problems
 
     from .server import create_app
     return TestClient(create_app(repo))

@@ -16,6 +16,7 @@ dependencies = [
   "python-dotenv>=1.0",
   "pyBKT>=1.4",
   "fastembed>=0.5",  # MiniLM (all-MiniLM-L6-v2) on ONNX, for concept candidates; no torch
+  "mcp>=2.3",  # `fog mcp`: the server for Cursor, Codex, OpenCode
 ]
 
 [project.optional-dependencies]

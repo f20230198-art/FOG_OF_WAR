@@ -174,10 +174,11 @@ def annotate(root: Path, graph: dict) -> dict:
             if c["sha"] == ZERO_SHA:
                 uncommitted += 1
                 text = src[n - f["start"]] if 0 <= n - f["start"] < len(src) else ""
-                if mine and edits.fingerprint(text) in mine["lines"]:
+                who = mine["lines"].get(edits.fingerprint(text) or "") if mine else None
+                if who:
                     agent_uncommitted += 1
                     ai += 1
-                    agents[mine["agent"]] = agents.get(mine["agent"], 0) + 1
+                    agents[who] = agents.get(who, 0) + 1
                 continue
             authors[c["author"]] = authors.get(c["author"], 0) + 1
             if c["ai"]:

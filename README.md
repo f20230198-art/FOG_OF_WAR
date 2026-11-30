@@ -26,6 +26,7 @@ Developers now ship code faster than they can understand it, and nothing measure
 | **Predict, then check** | You predict what a recorded call returned, then answer two questions about it. The answers come from the trace, so grading is exact and uses no LLM. Two right answers lift the fog. |
 | **It learns you** | A Bayesian Knowledge Tracing model scores about 60 concepts per developer, and every graded answer updates it. A tile clears only when every concept it uses is also above 0.7. |
 | **You** | **Your profile** draws your concepts as a night sky. Each concept is a star: brightness is how likely you are to know it, size is how much this repo uses it, and the ones above 0.7 glow amber. Concepts are grouped into constellations by area, with what to learn next alongside. |
+| **Any agent, over MCP** | `fog mcp` lets Cursor, Codex and OpenCode report the code they write, so it fogs like Claude's, and read your profile to explain things your way. |
 | **Claude Code plugin** | A hook fogs each function Claude writes, as it writes it. `/fog` runs the check in the terminal. |
 | **Comprehension-aware agent** | Writes your profile into `CLAUDE.md`. Claude Code then explains inline what you are still learning and leaves one small `TODO(human)` for your weakest concept. |
 | **Understanding Receipt** | A PR comment that says how much of the AI code the author and each reviewer cleared with a check, how much they only marked as understood, and which risky functions are still fogged. |
@@ -61,6 +62,22 @@ claude --plugin-dir ./plugin        # Claude Code with the Fog of War plugin
 
 Install the plugin from GitHub inside Claude Code: `/plugin marketplace add f20230198-art/FOG_OF_WAR`, then `/plugin install fog-of-war@fog-of-war`. `fog` must be on PATH where Claude Code runs.
 
+**Other agents (MCP).** `fog mcp` is an MCP server with four tools:
+
+- `report_change`: the agent reports the lines it wrote, and they fog like Claude's, attributed to that agent.
+- `get_profile`: what you know, as instructions for the agent.
+- `explain_for_me`: a verified explanation, or a grounded brief with numbered code and real recorded values for the agent's own model to explain from.
+- `fog_status`: your debt and the fogged functions.
+
+Add it to your agent:
+
+```bash
+claude mcp add fog-of-war -- fog mcp                       # Claude Code
+# Cursor, .cursor/mcp.json:  {"mcpServers": {"fog-of-war": {"command": "fog", "args": ["mcp"]}}}
+# Codex, ~/.codex/config.toml:  [mcp_servers.fog-of-war]  command = "fog"  args = ["mcp"]
+# OpenCode, opencode.json:  {"mcp": {"fog-of-war": {"type": "local", "command": ["fog", "mcp"]}}}
+```
+
 Everything also works from the terminal: `fog status`, `fog check <tile>`, `fog answer <tile> <qid> <A-D>`, `fog clear <tile> <qid>=<A-D> <qid>=<A-D>`.
 
 ## Architecture
@@ -68,6 +85,7 @@ Everything also works from the terminal: `fog status`, `fog check <tile>`, `fog 
 ```mermaid
 flowchart LR
   CC["Claude Code<br/>plugin: hook + /fog"] -->|"fog hook (edits)"| CORE
+  MCP["Cursor, Codex, OpenCode<br/>MCP: fog mcp"] -->|"report_change"| CORE
   GIT["git history<br/>blame + co-author trailers"] --> CORE
   subgraph CORE["fogofwar (Python, runs locally)"]
     S["Scanner<br/>ast call graph, authorship"] --> T["Concept tagger<br/>AST, MiniLM, LLM check"]

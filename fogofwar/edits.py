@@ -45,19 +45,24 @@ def written_lines(tool: str, tool_input: dict) -> list[str]:
 def record(repo: Path, rel: str, lines: list[str], agent: str = "Claude Code") -> int:
     """Remember the agent's lines for one file. Returns how many new fingerprints were added."""
     data = store.read_json(path(repo), {}) or {}
-    entry = data.get(rel) or {"agent": agent, "lines": []}
-    have = set(entry["lines"])
-    new = [fp for fp in (fingerprint(ln) for ln in lines) if fp and fp not in have]
-    entry["lines"] = (entry["lines"] + list(dict.fromkeys(new)))[-MAX_LINES_PER_FILE:]
-    entry["agent"] = agent
-    entry["at"] = int(time.time())
-    data[rel] = entry
+    by_line = _by_line(data.get(rel) or {})
+    new = [fp for fp in dict.fromkeys(fingerprint(ln) for ln in lines) if fp and fp not in by_line]
+    for fp in new:
+        by_line[fp] = agent  # who wrote it first keeps it; a later agent does not take it over
+    keep = list(by_line.items())[-MAX_LINES_PER_FILE:]
+    data[rel] = {"lines": dict(keep), "at": int(time.time())}
     store.write_json(path(repo), data)
     return len(new)
 
 
+def _by_line(entry: dict) -> dict[str, str]:
+    lines = entry.get("lines", {})
+    if isinstance(lines, list):  # older format: one agent for the whole file
+        return {fp: entry.get("agent", "Claude Code") for fp in lines}
+    return dict(lines)
+
+
 def load(repo: Path) -> dict[str, dict]:
-    """{file: {"agent": name, "lines": set of fingerprints}}"""
+    """{file: {"lines": {fingerprint: agent}, "at": time}}"""
     data = store.read_json(path(repo), {}) or {}
-    return {rel: {"agent": e.get("agent", "Claude Code"), "lines": set(e.get("lines", [])), "at": e.get("at")}
-            for rel, e in data.items()}
+    return {rel: {"lines": _by_line(e), "at": e.get("at")} for rel, e in data.items()}

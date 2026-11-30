@@ -288,6 +288,9 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--round", type=int, default=0)
         p.add_argument("--repo", default=".")
 
+    p = sub.add_parser("mcp", help="MCP server (stdio) for Cursor, Codex, OpenCode and other agents")
+    p.add_argument("path", nargs="?", default=None)
+
     p = sub.add_parser("receipt", help="Understanding Receipt for a PR (preview; --post to comment via gh)")
     p.add_argument("path", nargs="?", default=".")
     p.add_argument("--pr", type=int, default=None, help="PR number (default: the PR for this branch)")
@@ -317,6 +320,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "_rebuild":
         from .hook import rebuild
         rebuild(Path(args.path))
+        return 0
+    if args.cmd == "mcp":
+        from .mcp_server import main as mcp_main
+        mcp_main(args.path)
         return 0
     if args.cmd == "receipt":
         return cmd_receipt(args)
