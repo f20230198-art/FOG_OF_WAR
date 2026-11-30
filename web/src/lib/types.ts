@@ -1,0 +1,113 @@
+// Shapes returned by the local API (fogofwar/server.py).
+
+export type Stats = {
+  total_lines: number;
+  ai_lines: number;
+  fog_lines: number;
+  debt: number;
+  tiles: number;
+  ai_tiles: number;
+  fogged_tiles: number;
+  cleared_tiles: number;
+};
+
+export type Tile = {
+  id: string;
+  name: string;
+  qualname: string;
+  file: string;
+  kind: "function" | "method" | "nested";
+  lineno: number;
+  lines: number;
+  ai_fraction: number;
+  agents: Record<string, number>;
+  last_time: number | null;
+  fogged: boolean;
+  understood: boolean;
+  traced_calls: number;
+};
+
+export type RecentCommit = {
+  sha: string;
+  short: string;
+  summary: string;
+  agent: string | null;
+  time: number;
+  author: string;
+  tiles: number;
+};
+
+export type MapData = {
+  repo: { name: string; root: string; is_git: boolean; head?: string | null; branch?: string };
+  scanned_at: number;
+  authorship: "git" | "unavailable";
+  fog_threshold: number;
+  stats: Stats;
+  tiles: Tile[];
+  recent_ai_commits: RecentCommit[];
+  trace: { id: string; command: string[]; started_at: string; event_count: number; exit_code: number } | null;
+  errors: { file: string; error: string }[];
+};
+
+export type Commit = {
+  sha: string;
+  short: string;
+  author: string;
+  email: string;
+  time: number | null;
+  summary: string;
+  coauthors: string[];
+  ai: boolean;
+  agent: string | null;
+  via: string | null;
+};
+
+export type NodeRef = {
+  id: string;
+  name: string;
+  file: string;
+  on_map: boolean;
+  fogged: boolean;
+  static: boolean;
+  lines: number[];
+  traced: number;
+};
+
+export type CallSample = {
+  event: number;
+  args: Record<string, string>;
+  exit: "return" | "yield" | "raise" | null;
+  value: string | null;
+};
+
+export type TileDetail = {
+  id: string;
+  file: string;
+  module: string;
+  qualname: string;
+  name: string;
+  kind: string;
+  async: boolean;
+  lineno: number;
+  start: number;
+  end: number;
+  decorators: string[];
+  params: string[];
+  doc: string | null;
+  source: string;
+  total_lines: number;
+  ai_lines: number;
+  ai_fraction: number;
+  agents: Record<string, number>;
+  authors: { name: string; lines: number }[];
+  last_time: number | null;
+  uncommitted_lines: number;
+  blame: [number, number, string][];
+  unresolved_calls: string[];
+  fogged: boolean;
+  understood: boolean;
+  commits: Record<string, Commit>;
+  callers: NodeRef[];
+  callees: NodeRef[];
+  trace: { id: string; calls: number; samples: CallSample[]; command: string[] } | null;
+};

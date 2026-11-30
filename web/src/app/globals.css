@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+/* Design system (PRD section 13): a strategy-game map drawn by a cartographer.
+   One accent colour only: lantern amber. */
+@theme inline {
+  --color-ink: #0e1116;
+  --color-ink-2: #12161d;
+  --color-ink-3: #1a2029;
+  --color-line: #232b36;
+  --color-amber: #f2b84b;
+  --color-fog: #8a97a8;
+  --color-paper: #e7e2d8;
+  --color-dim: #5d6876;
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-instrument-serif);
+}
+
+html,
+body {
+  background: #0e1116;
+  color: #e7e2d8;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+::selection {
+  background: rgba(242, 184, 75, 0.3);
+}
+
+/* Thin, quiet scrollbars inside the field journal */
+.journal-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #232b36 transparent;
+}
+
+/* Region labels on the map, like an old atlas */
+.map-label {
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-style: italic;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow:
+    0 0 6px #0e1116,
+    0 0 14px #0e1116;
+  letter-spacing: 0.01em;
+}
+
+.code-line:hover {
+  background: rgba(231, 226, 216, 0.03);
+}
+
+.file-label {
+  pointer-events: none;
+  text-shadow: 0 0 3px #0e1116, 0 0 6px #0e1116;
+  transition: opacity 200ms ease;
+}
+[data-zoom="far"] .file-label {
+  opacity: 0;
+}

@@ -1,0 +1,101 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { HexGlyph } from "./TilePanel";
+import { timeAgo } from "@/lib/format";
+import type { MapData, Stats } from "@/lib/types";
+
+/** Animates toward `value` so the debt number ticks down as fog clears. */
+function useTicking(value: number, ms = 800): number {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = performance.now();
+    const a = from.current;
+    let raf = 0;
+    const step = (now: number) => {
+      const p = Math.min(1, (now - start) / ms);
+      const e = 1 - Math.pow(1 - p, 3);
+      const v = a + (value - a) * e;
+      setShown(v);
+      from.current = v;
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return shown;
+}
+
+export function TopBar({ map, stats }: { map: MapData | null; stats: Stats | null }) {
+  const debt = useTicking(stats?.debt ?? 0);
+  return (
+    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between border-b border-line bg-ink px-6">
+      <h1 className="font-serif text-[26px] italic leading-none text-paper">Fog of War</h1>
+      {map && stats && (
+        <div className="flex items-center gap-6 text-[13px]">
+          <span className="hidden text-dim md:inline">
+            {map.trace
+              ? `recorded run: ${map.trace.command.join(" ")} · ${map.trace.event_count} events`
+              : "no recorded run yet"}
+          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-fog">
+              {map.repo.name}
+              {map.repo.branch ? <span className="text-dim"> · {map.repo.branch}</span> : null}
+            </span>
+            <span className="text-line">|</span>
+            <span className="text-fog">comprehension debt</span>
+            <span className="w-12 text-right font-mono text-[17px] tabular-nums text-paper">{Math.round(debt * 100)}%</span>
+            <span className="relative h-1.5 w-28 bg-ink-3" aria-hidden>
+              <span className="absolute inset-y-0 left-0 bg-fog" style={{ width: `${debt * 100}%` }} />
+            </span>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
+
+export function Legend({ stats, authorship }: { stats: Stats; authorship: MapData["authorship"] }) {
+  return (
+    <div className="pointer-events-auto border border-line bg-ink-2/95 px-4 py-3 text-[12.5px]">
+      <div className="flex items-center gap-2 text-paper">
+        <HexGlyph lit size={11} /> understood
+      </div>
+      <div className="mt-1.5 flex items-center gap-2 text-paper">
+        <HexGlyph lit={false} size={11} /> fog: AI code you haven&apos;t cleared
+      </div>
+      <div className="mt-2.5 border-t border-line pt-2 text-fog">
+        {stats.fogged_tiles} of {stats.tiles} functions under fog
+        <br />
+        {stats.fog_lines.toLocaleString()} of {stats.total_lines.toLocaleString()} lines
+      </div>
+      {authorship === "unavailable" && (
+        <div className="mt-2 max-w-56 text-dim">Not a git repo with commits, so no code can be attributed to AI yet.</div>
+      )}
+    </div>
+  );
+}
+
+export function RecentChanges({ map, onPick }: { map: MapData; onPick: (sha: string) => void }) {
+  if (!map.recent_ai_commits.length) return null;
+  return (
+    <div className="pointer-events-auto flex max-w-full items-stretch gap-0 overflow-x-auto border border-line bg-ink-2/95 text-[12.5px] journal-scroll">
+      <div className="flex shrink-0 items-center px-4 font-serif text-[16px] italic text-paper">Recent AI changes</div>
+      {map.recent_ai_commits.map((c) => (
+        <button
+          key={c.sha}
+          onClick={() => onPick(c.sha)}
+          className="w-60 shrink-0 border-l border-line px-4 py-2.5 text-left hover:bg-ink-3"
+          title={c.summary}
+        >
+          <div className="truncate text-paper">{c.summary}</div>
+          <div className="mt-0.5 truncate text-fog">
+            {c.agent} · {timeAgo(c.time)} · {c.tiles} function{c.tiles === 1 ? "" : "s"}
+          </div>
+        </button>
+      ))}
+    </div>
+  );
+}

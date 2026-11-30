@@ -174,6 +174,15 @@ def create_app(repo: Path) -> FastAPI:
                       "command": tr["command"]} if tr else None,
         }
 
+    @app.get("/api/commit")
+    def get_commit(sha: str):
+        g = graph()
+        c = g.get("commits", {}).get(sha)
+        if c is None:
+            raise HTTPException(404, "Commit not in the current blame")
+        tiles = [f["id"] for f in g["functions"] if any(r[2] == sha for r in f.get("blame", []))]
+        return {"commit": c, "tiles": tiles}
+
     @app.post("/api/understood")
     def mark_understood(body: TileRef):
         g = graph()

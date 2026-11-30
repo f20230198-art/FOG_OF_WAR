@@ -1,0 +1,158 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FogMap, type FogMapHandle } from "@/components/FogMap";
+import { PANEL_WIDTH, TilePanel } from "@/components/TilePanel";
+import { Legend, RecentChanges, TopBar } from "@/components/Chrome";
+import { fetchCommitTiles, fetchMap, fetchTile, markUnderstood, restoreFog } from "@/lib/api";
+import { layoutMap } from "@/lib/hexLayout";
+import type { MapData, Stats, TileDetail } from "@/lib/types";
+
+export default function Home() {
+  const [map, setMap] = useState<MapData | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [fogged, setFogged] = useState<Set<string>>(new Set());
+  const [selected, setSelected] = useState<string | null>(null);
+  const [detail, setDetail] = useState<TileDetail | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [highlight, setHighlight] = useState<Set<string>>(new Set());
+  const mapRef = useRef<FogMapHandle>(null);
+
+  useEffect(() => {
+    fetchMap()
+      .then((m) => {
+        setMap(m);
+        setStats(m.stats);
+        setFogged(new Set(m.tiles.filter((t) => t.fogged).map((t) => t.id)));
+      })
+      .catch((e: Error) => setLoadError(e.message));
+  }, []);
+
+  // Deep link: /?tile=<id> opens that tile.
+  useEffect(() => {
+    if (!map) return;
+    const id = new URLSearchParams(window.location.search).get("tile");
+    if (id && map.tiles.some((t) => t.id === id)) select(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map]);
+
+  const layout = useMemo(() => (map ? layoutMap(map.tiles, map.repo.name) : null), [map]);
+
+  const select = useCallback((id: string | null) => {
+    setSelected(id);
+    setDetailError(null);
+    if (!id) return;
+    setLoading(true);
+    fetchTile(id)
+      .then((d) => setDetail(d))
+      .catch((e: Error) => setDetailError(e.message))
+      .finally(() => setLoading(false));
+    mapRef.current?.focus(id, PANEL_WIDTH);
+  }, []);
+
+  const close = useCallback(() => setSelected(null), []);
+
+  const onMarkUnderstood = useCallback(async () => {
+    if (!detail) return;
+    const id = detail.id;
+    setBusy(true);
+    try {
+      const res = await markUnderstood(id);
+      setStats(res.stats); // debt meter ticks down alongside the reveal
+      await mapRef.current?.reveal(id);
+      setFogged((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      setDetail((d) => (d && d.id === id ? { ...d, fogged: false, understood: true } : d));
+    } catch (e) {
+      setDetailError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }, [detail]);
+
+  const onRestoreFog = useCallback(async () => {
+    if (!detail) return;
+    const id = detail.id;
+    setBusy(true);
+    try {
+      const res = await restoreFog(id);
+      setStats(res.stats);
+      setFogged((prev) => new Set(prev).add(id));
+      setDetail((d) => (d && d.id === id ? { ...d, fogged: true, understood: false } : d));
+    } finally {
+      setBusy(false);
+    }
+  }, [detail]);
+
+  const pickCommit = useCallback(
+    (sha: string) => {
+      fetchCommitTiles(sha).then(({ tiles }) => {
+        setHighlight((prev) => {
+          const same = prev.size === tiles.length && tiles.every((t) => prev.has(t));
+          return same ? new Set() : new Set(tiles);
+        });
+        if (tiles[0]) select(tiles[0]);
+      });
+    },
+    [select],
+  );
+
+  const open = selected !== null;
+
+  return (
+    <div className="flex h-full flex-col bg-ink">
+      <TopBar map={map} stats={stats} />
+      <main className="relative flex-1 overflow-hidden">
+        {layout && map && (
+          <FogMap ref={mapRef} layout={layout} fogged={fogged} selectedId={selected} highlight={highlight} onSelect={select} />
+        )}
+
+        {map && stats && (
+          <div
+            className="pointer-events-none absolute bottom-5 left-5 z-10 flex items-end gap-4"
+            style={{ right: open ? PANEL_WIDTH + 20 : 20 }}
+          >
+            <Legend stats={stats} authorship={map.authorship} />
+            <div className="min-w-0 flex-1">
+              <RecentChanges map={map} onPick={pickCommit} />
+            </div>
+          </div>
+        )}
+
+        {map && map.tiles.length === 0 && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <p className="font-serif text-2xl italic text-fog">No Python functions found in {map.repo.name}.</p>
+          </div>
+        )}
+
+        {loadError && (
+          <div className="absolute inset-0 flex items-center justify-center p-10">
+            <div className="max-w-lg text-center">
+              <p className="font-serif text-3xl italic text-paper">No map to show yet.</p>
+              <p className="mt-3 text-sm leading-relaxed text-fog">{loadError}</p>
+              <p className="mt-4 font-mono text-[13px] text-dim">fog init &lt;repo&gt; &amp;&amp; fog open &lt;repo&gt;</p>
+            </div>
+          </div>
+        )}
+
+        <TilePanel
+          open={open}
+          detail={selected && detail?.id === selected ? detail : null}
+          loading={loading}
+          error={detailError}
+          busy={busy}
+          onClose={close}
+          onNavigate={select}
+          onMarkUnderstood={onMarkUnderstood}
+          onRestoreFog={onRestoreFog}
+        />
+      </main>
+    </div>
+  );
+}

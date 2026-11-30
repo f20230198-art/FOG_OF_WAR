@@ -132,6 +132,13 @@ def _expr_name(e: ast.AST) -> str:
         return type(e).__name__
 
 
+def _first_paragraph(doc: str | None, limit: int = 320) -> str | None:
+    if not doc:
+        return None
+    para = " ".join(doc.strip().split("\n\n")[0].split())
+    return para if len(para) <= limit else para[: limit - 1] + "…"
+
+
 def _params(a: ast.arguments) -> list[str]:
     out = [x.arg for x in a.posonlyargs + a.args]
     if a.vararg:
@@ -206,7 +213,7 @@ class _Collector:
             start=start, end=n.end_lineno or n.lineno, node=n,
             class_id=cls.id if cls else None, scope_chain=list(chain),
             decorators=[_expr_name(d) for d in n.decorator_list], params=_params(n.args),
-            doc=(ast.get_docstring(n) or "").strip().split("\n")[0] or None,
+            doc=_first_paragraph(ast.get_docstring(n)),
         )
         self.funcs[fid] = info
         if cls is not None:
