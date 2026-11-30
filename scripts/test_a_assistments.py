@@ -45,6 +45,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--skills", type=int, default=20, help="most-practised skills to fit (all fits are per skill)")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--fits", type=int, default=3, help="random restarts per skill")
     args = ap.parse_args()
 
     if not CACHE.exists():
@@ -64,15 +65,25 @@ def main() -> None:
     test = df[df["user_id"].isin(test_students)]
 
     t0 = time.time()
-    model = Model(seed=args.seed, num_fits=3)
+    model = Model(seed=args.seed, num_fits=args.fits, parallel=False)
     model.fit(data=train, skills=top)
     fit_s = time.time() - t0
 
     pred = model.predict(data=test)
-    y = pred["correct"].to_numpy().astype(int)
-    p_bkt = pred["correct_predictions"].to_numpy()
     skill_mean = train.groupby("skill_name")["correct"].mean()
-    p_base = test["skill_name"].map(skill_mean).to_numpy()
+    # score BKT and the baseline on exactly the same rows (pyBKT drops some; drop NaN predictions too)
+    pred = pred.assign(base=pred["skill_name"].map(skill_mean))
+    # stronger baseline (PRD Test B's "use their average"): the student's own running average
+    # on that skill before this answer; first attempt falls back to the skill average
+    pred = pred.sort_values("order_id")
+    g = pred.groupby(["user_id", "skill_name"])["correct"]
+    prev_mean = (g.cumsum() - pred["correct"]) / g.cumcount().replace(0, np.nan)
+    pred = pred.assign(student_avg=prev_mean.fillna(pred["base"]))
+    usable = pred.dropna(subset=["correct_predictions", "base"])
+    p_student = usable["student_avg"].to_numpy()
+    y = usable["correct"].to_numpy().astype(int)
+    p_bkt = usable["correct_predictions"].to_numpy()
+    p_base = usable["base"].to_numpy()
 
     params = model.params().reset_index()
     result = {
@@ -80,9 +91,13 @@ def main() -> None:
         "source": URL,
         "skills": len(top),
         "students": {"train": int(len(students) - len(test_students)), "test": int(len(test_students))},
-        "rows": {"train": int(len(train)), "test": int(len(test))},
-        "auc": {"bkt": round(auc(y, p_bkt), 4), "skill_average_baseline": round(auc(y, p_base), 4)},
+        "rows": {"train": int(len(train)), "test": int(len(test)), "scored": int(len(usable)),
+                 "not_scored": int(len(test) - len(usable))},
+        "auc": {"bkt": round(auc(y, p_bkt), 4),
+                "student_running_average_baseline": round(auc(y, p_student), 4),
+                "skill_average_baseline": round(auc(y, p_base), 4)},
         "rmse": {"bkt": round(float(np.sqrt(np.mean((y - p_bkt) ** 2))), 4),
+                 "student_running_average_baseline": round(float(np.sqrt(np.mean((y - p_student) ** 2))), 4),
                  "skill_average_baseline": round(float(np.sqrt(np.mean((y - p_base) ** 2))), 4)},
         "fit_seconds": round(fit_s, 1),
         "seed": args.seed,

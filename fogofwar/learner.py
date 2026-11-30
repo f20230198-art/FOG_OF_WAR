@@ -148,13 +148,13 @@ def fit() -> dict:
     skills = [s for s, n in counts.items() if n >= MIN_ROWS_TO_FIT]
     params: dict = {}
     if skills:
-        model = Model(seed=42, num_fits=3)
+        model = Model(seed=42, num_fits=3, parallel=False)
         model.fit(data=df[df["skill_name"].isin(skills)], skills=skills)
         for _, r in model.params().reset_index().iterrows():
             if r["param"] in ("slips", "learns", "guesses", "prior"):
                 params.setdefault(r["skill"], {})[r["param"]] = round(float(r["value"]), 4)
     if len(df) >= MIN_ROWS_TO_FIT:
-        model = Model(seed=42, num_fits=3)
+        model = Model(seed=42, num_fits=3, parallel=False)
         model.fit(data=df.assign(skill_name="_all"), skills=["_all"])
         for _, r in model.params().reset_index().iterrows():
             if r["param"] in ("slips", "learns", "guesses", "prior"):

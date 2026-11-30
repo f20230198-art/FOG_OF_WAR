@@ -1,0 +1,33 @@
+{
+  "dataset": "ASSISTments 2009 skill builder (pyBKT examples as.csv)",
+  "source": "https://raw.githubusercontent.com/CAHLR/pyBKT-examples/master/data/as.csv",
+  "skills": 3,
+  "students": {
+    "train": 1828,
+    "test": 456
+  },
+  "rows": {
+    "train": 56577,
+    "test": 13502,
+    "scored": 11951,
+    "not_scored": 1551
+  },
+  "auc": {
+    "bkt": 0.758,
+    "student_running_average_baseline": 0.7018,
+    "skill_average_baseline": 0.4347
+  },
+  "rmse": {
+    "bkt": 0.4486,
+    "student_running_average_baseline": 0.4734,
+    "skill_average_baseline": 0.4993
+  },
+  "fit_seconds": 72.0,
+  "seed": 42,
+  "median_params": {
+    "prior": 0.518,
+    "learns": 0.011,
+    "guesses": 0.445,
+    "slips": 0.073
+  }
+}
