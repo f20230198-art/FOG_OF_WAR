@@ -141,14 +141,19 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
             {d.concept_scores && d.concept_scores.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {d.concept_scores.map((c) => (
-                  <span
+                  <button
                     key={c.id}
-                    title={`Your score: ${c.p.toFixed(2)} from ${c.answers} answer${c.answers === 1 ? "" : "s"}`}
-                    className="flex items-center gap-1.5 border border-line px-2 py-0.5 text-[11.5px] text-fog"
+                    onClick={() => c.line && lines([c.line], true)}
+                    title={
+                      `Your score: ${c.p.toFixed(2)} from ${c.answers} answer${c.answers === 1 ? "" : "s"}.` +
+                      (c.line ? ` ${c.source === "llm" ? "Confirmed by the LLM" : "Found by static analysis"} on line ${c.line}.` : "")
+                    }
+                    className="flex items-center gap-1.5 border border-line px-2 py-0.5 text-[11.5px] text-fog hover:border-fog/60 hover:text-paper"
                   >
                     {c.label}
+                    {c.source === "llm" && <span className="text-dim">llm</span>}
                     <span className={`font-mono ${c.p >= 0.7 ? "text-amber" : "text-dim"}`}>{c.p.toFixed(2)}</span>
-                  </span>
+                  </button>
                 ))}
               </div>
             )}

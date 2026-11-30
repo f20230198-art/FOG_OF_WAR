@@ -1,4 +1,4 @@
-"""`fog` command line: init, trace, open."""
+"""`fog` command line: init, trace, tag, open."""
 
 from __future__ import annotations
 
@@ -48,6 +48,11 @@ def cmd_init(args: argparse.Namespace) -> int:
               f"(AI lines by agent: {by_agent})")
     else:
         print("authorship: not a git repo (or no commits yet), so no lines can be attributed to AI")
+    t = g.get("tagger", {})
+    tagged = sum(1 for f in g["functions"] if f.get("concepts"))
+    print(f"concepts: {tagged} of {len(g['functions'])} functions tagged by static analysis"
+          + (", MiniLM suggested candidates for each" if t.get("embeddings") else " (install fastembed for MiniLM candidates)")
+          + (f"; {t['llm_pending']} unsure, run `fog tag` to confirm them with the LLM" if t.get("llm_pending") else ""))
     print(f"fog: {stats['fogged_tiles']} of {stats['tiles']} tiles fogged, "
           f"comprehension debt {_pct(stats['debt'])} ({stats['fog_lines']}/{stats['total_lines']} lines)")
     for e in g["errors"][:5]:
@@ -85,6 +90,32 @@ def cmd_trace(args: argparse.Namespace, command: list[str]) -> int:
     return 0
 
 
+# ------------------------------------------------------------------ tag
+
+def cmd_tag(args: argparse.Namespace) -> int:
+    from . import llm, tagger
+    from .server import load_env
+
+    repo = _repo(args.path)
+    load_env(repo)
+    g = store.read_json(store.graph_path(repo))
+    if g is None:
+        raise SystemExit(f"fog: no map for {repo.name} yet. Run `fog init {args.path}` first.")
+    if not llm.backends():
+        raise SystemExit("fog tag: no LLM available. Log in to Claude Code (`claude`), or set GEMINI_API_KEY in .env.")
+    s = tagger.run_llm(repo, g, only_ai=not args.all, limit=args.limit)
+    tagger.merge_llm(repo, g)
+    store.write_json(store.graph_path(repo), g)
+    if not s["functions"]:
+        print("fog tag: every unsure function already has a verdict for its current code")
+        return 0
+    print(f"fog tag: {s['functions']} functions checked via {s['backend'] or 'no backend'} ({s['model']}); "
+          f"{s['added']} tags confirmed with a cited line, {s['rejected']} claims rejected by the checker"
+          + (f", {s['failed']} functions failed" if s["failed"] else ""))
+    print(f"fog tag: {s['input_tokens']} input / {s['output_tokens']} output tokens; wrote {tagger.cache_path(repo)}")
+    return 0 if not s["failed"] else 1
+
+
 # ------------------------------------------------------------------ open
 
 def cmd_open(args: argparse.Namespace) -> int:
@@ -118,6 +149,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("path", nargs="?", default=".")
     p.add_argument("--max-events", type=int, default=5000)
 
+    p = sub.add_parser("tag", help="confirm unsure concept tags with the LLM (cached per function)")
+    p.add_argument("path", nargs="?", default=".")
+    p.add_argument("--all", action="store_true", help="include functions with no AI-written lines")
+    p.add_argument("--limit", type=int, default=None, help="at most this many functions")
+
     p = sub.add_parser("open", help="serve the map at http://localhost:4242")
     p.add_argument("path", nargs="?", default=".")
     p.add_argument("--port", type=int, default=4242)
@@ -129,6 +165,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_init(args)
     if args.cmd == "trace":
         return cmd_trace(args, command)
+    if args.cmd == "tag":
+        return cmd_tag(args)
     return cmd_open(args)
 
 

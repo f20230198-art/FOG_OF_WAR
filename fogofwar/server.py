@@ -230,11 +230,14 @@ def create_app(repo: Path) -> FastAPI:
                         break
 
         used = {r[2] for r in f.get("blame", [])}
+        evidence = {t["id"]: t for t in f.get("concepts", [])}
         return {
             **{k: v for k, v in f.items() if k not in ("own_lines",)},
             "fogged": is_fogged(f, u), "understood": is_understood(f, u),
             "commits": {s: commits[s] for s in used if s in commits},
-            "concept_scores": learner.projection(concept_ids(f), 4),
+            "concept_scores": [{**c, "line": evidence[c["id"]].get("line"), "source": evidence[c["id"]].get("source")}
+                               for c in learner.projection(concept_ids(f), 4)],
+            "concepts_checked": f.get("concepts_checked", False),
             "trace_stale": trace_stale(f),
             "callers": sorted(callers.values(), key=lambda c: (-c["traced"], c["id"])),
             "callees": sorted(callees.values(), key=lambda c: (-c["traced"], c["id"])),

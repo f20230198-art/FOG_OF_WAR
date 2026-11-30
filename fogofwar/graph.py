@@ -6,6 +6,7 @@ import hashlib
 import time
 from pathlib import Path
 
+from . import tagger
 from .authorship import annotate
 from .scanner import scan
 
@@ -15,6 +16,7 @@ FOG_THRESHOLD = 0.3  # PRD: tiles with ai_fraction > 0.3 that are not understood
 def build_graph(root: Path) -> dict:
     g = scan(root)
     annotate(root, g)
+    tagger.annotate(root, g)
     g["version"] = 1
     g["scanned_at"] = int(time.time())
     g["fog_threshold"] = FOG_THRESHOLD

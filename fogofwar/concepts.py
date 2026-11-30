@@ -1,12 +1,10 @@
-"""Concept tagger, fast path: which concepts does a function use?
+"""Concept catalog and the tagger's first layer: static analysis.
 
-Static analysis only: the imports a function actually uses, the calls it makes,
-the syntax it contains and its string constants. Every tag keeps the first line
-that triggered it, so the UI can show the evidence. (Embedding match and an LLM
-fallback for unclear chunks come later; see PRD section 11.)
-
-Each concept also carries a one-line description, used later to match code by
-embeddings.
+The imports a function actually uses, the calls it makes, the syntax it
+contains and its string constants. Every tag keeps the first line that
+triggered it, so the UI can show the evidence. The other two layers (MiniLM
+candidates, LLM confirmation) live in tagger.py and use each concept's
+one-line description.
 """
 
 from __future__ import annotations
@@ -240,4 +238,4 @@ def tag(node: ast.AST, decorators: list[str], bindings: dict[str, str], *, is_me
 
     for stmt in getattr(node, "body", []):
         visit(stmt)
-    return [{"id": cid, "line": ln} for cid, ln in sorted(found.items(), key=lambda kv: kv[1])]
+    return [{"id": cid, "line": ln, "source": "ast"} for cid, ln in sorted(found.items(), key=lambda kv: kv[1])]

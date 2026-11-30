@@ -1,4 +1,5 @@
-"""Which LLM writes explanations. Everything else in Fog of War runs without one.
+"""Which LLM writes explanations and confirms concept tags. The map, tracer,
+questions and learner model run without one.
 
 Backends, tried in this order unless FOG_LLM names one:
 
@@ -25,6 +26,9 @@ import urllib.error
 import urllib.request
 
 ANTHROPIC_MODEL = os.environ.get("FOG_MODEL", "claude-opus-5-5")
+# Small, cheap model for bulk work (concept tagging); explanations keep the big one.
+FAST_ANTHROPIC_MODEL = os.environ.get("FOG_FAST_MODEL", "claude-haiku-5-5")
+FAST_CLAUDE_MODEL = os.environ.get("FOG_FAST_CLAUDE_MODEL", "haiku")
 GEMINI_MODEL = os.environ.get("FOG_GEMINI_MODEL", "gemini-2.5-flash")
 EFFORT = os.environ.get("FOG_EFFORT", "high")
 CLAUDE_TIMEOUT = int(os.environ.get("FOG_CLAUDE_TIMEOUT", "600"))
@@ -41,8 +45,9 @@ class Backend:
     def available(self) -> bool:  # pragma: no cover - interface
         raise NotImplementedError
 
-    def generate(self, system: str, prompt: str, schema: dict) -> tuple[dict, dict]:  # pragma: no cover
-        """Returns (parsed JSON, usage) where usage has input_tokens, output_tokens, model."""
+    def generate(self, system: str, prompt: str, schema: dict, fast: bool = False) -> tuple[dict, dict]:  # pragma: no cover
+        """Returns (parsed JSON, usage) where usage has input_tokens, output_tokens, model.
+        `fast` asks for the small model (bulk tagging), not the explainer's."""
         raise NotImplementedError
 
 
@@ -56,12 +61,14 @@ class ClaudeCode(Backend):
     def available(self) -> bool:
         return self.exe() is not None
 
-    def generate(self, system: str, prompt: str, schema: dict) -> tuple[dict, dict]:
+    def generate(self, system: str, prompt: str, schema: dict, fast: bool = False) -> tuple[dict, dict]:
         args = [self.exe(), "-p", "--output-format", "json", "--json-schema", json.dumps(schema),
                 "--system-prompt", system, "--tools", "", "--no-session-persistence", "--strict-mcp-config"]
-        if os.environ.get("FOG_CLAUDE_MODEL"):
+        if fast:
+            args += ["--model", FAST_CLAUDE_MODEL]
+        elif os.environ.get("FOG_CLAUDE_MODEL"):
             args += ["--model", os.environ["FOG_CLAUDE_MODEL"]]
-        if os.environ.get("FOG_EFFORT"):
+        if os.environ.get("FOG_EFFORT") and not fast:
             args += ["--effort", EFFORT]
         try:
             # run outside the repo so no project CLAUDE.md or settings shape the answer
@@ -109,16 +116,17 @@ class AnthropicAPI(Backend):
             return False
         return True
 
-    def generate(self, system: str, prompt: str, schema: dict) -> tuple[dict, dict]:
+    def generate(self, system: str, prompt: str, schema: dict, fast: bool = False) -> tuple[dict, dict]:
         import anthropic
         client = anthropic.Anthropic()
+        fmt = {"type": "json_schema", "schema": schema}
         try:
             resp = client.beta.messages.create(
-                model=ANTHROPIC_MODEL,
+                model=FAST_ANTHROPIC_MODEL if fast else ANTHROPIC_MODEL,
                 max_tokens=16000,
                 system=system,
                 messages=[{"role": "user", "content": prompt}],
-                output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": schema}},
+                output_config={"format": fmt} if fast else {"effort": EFFORT, "format": fmt},
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
             )
@@ -131,12 +139,12 @@ class AnthropicAPI(Backend):
         except anthropic.APIStatusError as e:
             raise BackendError(f"Anthropic API error {e.status_code}: {e.message}") from e
         if resp.stop_reason == "refusal":
-            raise BackendError("Claude declined to explain this code.")
+            raise BackendError("Claude declined to answer.")
         if resp.stop_reason == "max_tokens":
-            raise BackendError("The explanation ran past the token limit.")
+            raise BackendError("The answer ran past the token limit.")
         text = next((b.text for b in resp.content if b.type == "text"), None)
         if text is None:
-            raise BackendError("No explanation text returned.")
+            raise BackendError("No answer text returned.")
         return json.loads(text), {"input_tokens": resp.usage.input_tokens,
                                   "output_tokens": resp.usage.output_tokens, "model": resp.model}
 
@@ -151,7 +159,7 @@ class Gemini(Backend):
     def available(self) -> bool:
         return bool(self.key())
 
-    def generate(self, system: str, prompt: str, schema: dict) -> tuple[dict, dict]:
+    def generate(self, system: str, prompt: str, schema: dict, fast: bool = False) -> tuple[dict, dict]:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
         body = {
             "systemInstruction": {"parts": [{"text": system}]},

@@ -111,6 +111,7 @@ export type TileDetail = {
   callees: NodeRef[];
   trace: { id: string; calls: number; samples: CallSample[]; command: string[] } | null;
   concept_scores?: ConceptScore[];
+  concepts_checked?: boolean;
   trace_stale?: boolean;
 };
 
@@ -220,6 +221,8 @@ export type ConceptScore = {
   if_correct: number;
   if_wrong: number;
   answers: number;
+  line?: number | null; // evidence line, on tile detail only
+  source?: "ast" | "llm" | null;
 };
 
 export type Profile = {
