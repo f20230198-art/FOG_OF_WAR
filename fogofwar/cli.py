@@ -195,6 +195,34 @@ def cmd_clear(args: argparse.Namespace) -> int:
     return 0
 
 
+# ------------------------------------------------------------------ PR receipt
+
+def cmd_receipt(args: argparse.Namespace) -> int:
+    from . import receipt
+    repo = _repo(args.path)
+    if args.post and args.no_gh:
+        raise SystemExit("fog receipt: --post needs gh")
+    try:
+        b = receipt.build(repo, pr=args.pr, base=args.base, use_gh=not args.no_gh)
+    except receipt.ReceiptError as e:
+        raise SystemExit(f"fog receipt: {e}")
+    for w in b["warnings"]:
+        print(f"warning: {w}", file=sys.stderr)
+    if args.json:
+        _dump(b)
+        return 0
+    if not args.post:
+        print(receipt.render({b["person"]["login"]: b["person"]}, b["pr"]))
+        print(f"(preview against {b['base']}; `fog receipt --post` adds your part to the PR comment)", file=sys.stderr)
+        return 0
+    try:
+        url = receipt.post(repo, b)
+    except receipt.ReceiptError as e:
+        raise SystemExit(f"fog receipt: {e}")
+    print(f"posted your part of the Understanding Receipt: {url}")
+    return 0
+
+
 # ------------------------------------------------------------------ open
 
 def cmd_open(args: argparse.Namespace) -> int:
@@ -260,6 +288,14 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--round", type=int, default=0)
         p.add_argument("--repo", default=".")
 
+    p = sub.add_parser("receipt", help="Understanding Receipt for a PR (preview; --post to comment via gh)")
+    p.add_argument("path", nargs="?", default=".")
+    p.add_argument("--pr", type=int, default=None, help="PR number (default: the PR for this branch)")
+    p.add_argument("--base", default=None, help="compare against this ref instead of the PR's base")
+    p.add_argument("--post", action="store_true", help="create or update the receipt comment on the PR")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--no-gh", action="store_true", help="work offline: needs --base, cannot post")
+
     p = sub.add_parser("open", help="serve the map at http://localhost:4242")
     p.add_argument("path", nargs="?", default=".")
     p.add_argument("--port", type=int, default=4242)
@@ -282,6 +318,8 @@ def main(argv: list[str] | None = None) -> int:
         from .hook import rebuild
         rebuild(Path(args.path))
         return 0
+    if args.cmd == "receipt":
+        return cmd_receipt(args)
     if args.cmd in ("status", "check", "answer", "clear"):
         return {"status": cmd_status, "check": cmd_check, "answer": cmd_answer, "clear": cmd_clear}[args.cmd](args)
     return cmd_open(args)

@@ -87,8 +87,9 @@ CATALOG: list[Concept] = [
     C("datetime", "dates and times", "Data", "datetime, timezones and timestamps", imports=("datetime", "time", "zoneinfo", "dateutil")),
     C("subprocess", "subprocesses", "System", "running other programs and reading their output",
       imports=("subprocess",), calls=("os.system", "os.popen")),
+    # a bare "status" or "log" string is not git; the command name itself is
     C("git", "git internals", "System", "blame, log and other git plumbing called from code",
-      strings=r"^(blame|log|ls-files|rev-parse|show|diff|status|commit)$"),
+      strings=r"^git$", calls=("_git", "run_git", "git_command")),
     C("env-config", "configuration and env vars", "System", "settings from environment variables and .env files",
       imports=("dotenv", "os.environ", "os.getenv"), calls=("os.getenv", "os.environ.get")),
     C("cli", "command-line interfaces", "System", "argument parsing and console entry points",
@@ -114,7 +115,9 @@ CATALOG: list[Concept] = [
     # ---- databases
     C("sql", "SQL", "Data", "SQL queries and database cursors", risky=True,
       imports=("sqlite3", "psycopg", "psycopg2", "pymysql", "asyncpg", "sqlalchemy"),
-      strings=r"(?i)^\s*(select|insert|update|delete|create\s+table|alter\s+table|pragma)\b"),
+      # statement shape, not single words: "DELETE" alone is usually an HTTP method
+      strings=r"(?is)^\s*(select\b.+\bfrom\b|insert\s+(or\s+\w+\s+)?into\b|update\s+\w+\s+set\b|delete\s+from\b"
+              r"|(create|drop)\s+(temp\s+|temporary\s+)?(table|index|view)\b|alter\s+table\b|pragma\s+\w+)"),
     C("sql-joins", "SQL joins", "Data", "combining rows from several tables", risky=True, strings=r"(?i)\bjoin\b.+\bon\b"),
     C("orm", "ORMs", "Data", "mapping classes to database tables", imports=("sqlalchemy.orm", "django.db", "peewee", "tortoise", "sqlmodel")),
     C("caching", "caching", "Data", "memoising results to avoid repeated work",
@@ -204,6 +207,8 @@ def tag(node: ast.AST, decorators: list[str], bindings: dict[str, str], *, is_me
         hit("recursion", start)
 
     def visit(n: ast.AST) -> None:
+        if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str):
+            return  # docstrings and bare strings are prose, not code the function runs
         if n is not node and isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 hit("closures", n.lineno)  # defines an inner function
