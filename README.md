@@ -6,7 +6,7 @@ HAH26 · **Track 04: Future of Work.** How humans keep up with AI teammates. Ful
 
 ![Our own repo as a fog map: 95% of it is AI-written code nobody has cleared yet](docs/map.png)
 
-*That is this repo. We built it with Claude Code, and 304 of its 320 functions are still under fog.*
+*That is this repo. We built it with Claude Code, and when we took this screenshot 304 of its 320 functions were under fog.*
 
 ## The problem
 
