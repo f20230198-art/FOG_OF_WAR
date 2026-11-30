@@ -44,7 +44,7 @@ Requirements: Python 3.11+, Node 20+, git. Optional: the `claude` CLI (Claude Co
 python -m venv .venv
 .venv/Scripts/activate              # Windows; macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
-npm --prefix web install && npm --prefix web run build
+cd web && npm ci && npm run build && cd ..     # run inside web/: `npm --prefix web install` installs nothing on recent npm
 
 fog init <repo>                     # scan: call graph, authorship, concepts -> <repo>/.fog/graph.json
 fog trace <repo> -- pytest -q       # record a real run (uses fog's Python: install the repo's deps there)
