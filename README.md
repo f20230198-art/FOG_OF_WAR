@@ -2,7 +2,7 @@
 
 **See which parts of your codebase you actually understand.** Your repo becomes a map. Code you understand is lit. AI-written code you never understood is under fog. To clear it, you predict what the code does, watch a replay of what it really did in a recorded run, and answer two questions with exact answers. A learner model remembers what you know, so explanations skip it.
 
-HAH26 · **Track 04: Future of Work.** How humans keep up with AI teammates. Full spec: [FOG_OF_WAR_PRD.md](FOG_OF_WAR_PRD.md). Pitch deck: [pitch/fog-of-war.pdf](pitch/fog-of-war.pdf).
+HAH26 · **Track 04: Future of Work** · Team 7DS. How humans keep up with AI teammates. Plain-English tour of every feature: [GUIDE.md](GUIDE.md). Pitch deck: [pitch/fog-of-war.pdf](pitch/fog-of-war.pdf). Demo script: [pitch/DEMO.md](pitch/DEMO.md). Full spec: [FOG_OF_WAR_PRD.md](FOG_OF_WAR_PRD.md).
 
 ![Our own repo as a fog map: 95% of it is AI-written code nobody has cleared yet](docs/map.png)
 
@@ -189,9 +189,12 @@ The PRD also plans Test B (6 to 10 developers answer about 20 questions each, an
 - **Web:** Next.js, React, Tailwind CSS, [PixiJS](https://pixijs.com/), [d3-hierarchy](https://github.com/d3/d3-hierarchy), [React Flow](https://reactflow.dev/), [Motion](https://motion.dev/), [Shiki](https://shiki.style/). Fonts: Spectral and Spectral SC, Barlow, JetBrains Mono.
 - **Research:** Shen & Tamkin, *How AI Impacts Skill Formation* (Anthropic, 2026). Osmani, *Comprehension Debt* (2026). Corbett & Anderson, *Knowledge Tracing* (1995). Badrinath, Wang & Pardos, *pyBKT* (2021).
 
-## Team
+## Team 7DS
 
-- **Srivathsa H Honyal (Vathsa):** product, design and engineering, built with Claude Code. Every line Claude wrote carries its co-author trailer, which is why this repo shows up as fog on its own map.
+- **Srivathsa H Honyal (Vathsa)**
+- **Nishvan**
+
+Built with Claude Code. Every line Claude wrote carries its co-author trailer, which is why this repo shows up as fog on its own map.
 
 ## License
 

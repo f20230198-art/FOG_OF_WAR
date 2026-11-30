@@ -18,12 +18,12 @@ sys.path.insert(0, str(ROOT))
 
 from fogofwar import hook  # noqa: E402
 
-FILE = ROOT / "fogofwar" / "authorship.py"
+FILE = ROOT / "fogofwar" / "graph.py"  # not a demo tile's file, so their recorded run stays valid
 BLOCK = '''
 
-def is_bot_account(identity: str) -> bool:
-    """True when the identity belongs to a known coding agent."""
-    return detect_agent(identity) is not None
+def debt_percent(stats: dict) -> str:
+    """Comprehension debt as a percentage, for display."""
+    return f"{stats['debt'] * 100:.1f}%"
 '''
 
 
@@ -35,7 +35,7 @@ def main() -> None:
             return
         FILE.write_text(text.replace(BLOCK, ""), encoding="utf-8")
         hook.start_rebuild(ROOT)
-        print("removed is_bot_account; the map rebuilds in a few seconds")
+        print("removed debt_percent; the map rebuilds in a few seconds")
         return
     if BLOCK in text:
         print("already added; run with --undo first")
@@ -43,7 +43,7 @@ def main() -> None:
     FILE.write_text(text.rstrip("\n") + "\n" + BLOCK, encoding="utf-8")
     rec = hook.handle({"tool_name": "Edit", "cwd": str(ROOT),
                        "tool_input": {"file_path": str(FILE), "old_string": "", "new_string": BLOCK}})
-    print(f"added is_bot_account to {FILE.relative_to(ROOT)}; hook recorded {rec and rec['fingerprints']} lines; "
+    print(f"added debt_percent to {FILE.relative_to(ROOT)}; hook recorded {rec and rec['fingerprints']} lines; "
           "fog rolls in on the open map in a few seconds")
 
 

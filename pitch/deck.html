@@ -43,7 +43,7 @@
     <div class="mark" style="font-size:30px; color:var(--paper);">Fog of War</div>
     <h1 style="margin-top:40px;">See which parts of your codebase you actually understand.</h1>
     <p class="lede" style="margin-top:28px;">Code you understand is lit. AI-written code you never understood is under fog.</p>
-    <div class="kicker" style="margin-top:56px;">HAH26 · Track 04 · Future of Work &nbsp;·&nbsp; Srivathsa H Honyal</div>
+    <div class="kicker" style="margin-top:56px;">HAH26 · Track 04 · Future of Work &nbsp;·&nbsp; Team 7DS: Srivathsa H Honyal, Nishvan</div>
   </div>
 </section>
 
@@ -72,7 +72,15 @@
   <div class="foot"><span class="mark">Fog of War</span><span>3</span></div>
 </section>
 
-<!-- 4. The map -->
+<!-- 4. Demo video (played here; slides 5 to 9 are the same story as stills, in case the video will not play) -->
+<section class="slide" style="justify-content:center;">
+  <div class="kicker">Demo</div>
+  <h1 style="margin-top:22px; font-size:88px;">Watch it work.</h1>
+  <p class="lede" style="margin-top:30px;">Two minutes, on our own repo: Claude writes code and fog rolls in, then I clear it with questions taken from a real recorded run.</p>
+  <div class="foot"><span class="mark">Fog of War</span><span>4</span></div>
+</section>
+
+<!-- 5. The map -->
 <section class="slide" style="padding:0;">
   <div class="shot" style="position:absolute; inset:0; border:0; background-image:url(img/map.png); background-size:cover; background-position:center 40%;"></div>
   <div style="position:absolute; left:0; right:0; bottom:0; height:420px; background: linear-gradient(0deg, rgba(14,17,22,.97) 30%, rgba(14,17,22,0));"></div>
@@ -83,7 +91,7 @@
   </div>
 </section>
 
-<!-- 5. Fog rolls in -->
+<!-- 6. Fog rolls in -->
 <section class="slide">
   <div class="kicker">Every AI change rolls fog in</div>
   <div class="grid2" style="margin-top:36px; grid-template-columns: 1fr 1.15fr; gap:72px; flex:1;">
@@ -101,10 +109,10 @@
       <div class="cap">Measured end to end in a scratch repo: real Claude Code edit, hook, rebuild, live map.</div>
     </div>
   </div>
-  <div class="foot"><span class="mark">Fog of War</span><span>5</span></div>
+  <div class="foot"><span class="mark">Fog of War</span><span>6</span></div>
 </section>
 
-<!-- 6. Clear it -->
+<!-- 7. Clear it -->
 <section class="slide">
   <div class="kicker">Clearing fog takes about two minutes per tile</div>
   <h2 style="margin-top:18px; font-size:52px;">Predict. Watch what really happened. Answer two questions.</h2>
@@ -123,10 +131,10 @@
     </div>
   </div>
   <p style="font-size:24px; color:var(--fog); margin-top:30px;">Answers come straight from the trace, so grading is exact and uses no LLM. Two right answers dissolve the fog and the debt meter ticks down.</p>
-  <div class="foot"><span class="mark">Fog of War</span><span>6</span></div>
+  <div class="foot"><span class="mark">Fog of War</span><span>7</span></div>
 </section>
 
-<!-- 7. It learns you -->
+<!-- 8. It learns you -->
 <section class="slide">
   <div class="kicker">It learns you, then teaches your AI</div>
   <div class="grid2" style="margin-top:36px; grid-template-columns: 1fr 1.1fr; gap:72px;">
@@ -139,10 +147,10 @@
       <div class="shot" style="height:700px; background-image:url(img/claude-md.png); background-size:170%; background-position:50% 30%;"></div>
     </div>
   </div>
-  <div class="foot"><span class="mark">Fog of War</span><span>7</span></div>
+  <div class="foot"><span class="mark">Fog of War</span><span>8</span></div>
 </section>
 
-<!-- 8. Receipt -->
+<!-- 9. Receipt -->
 <section class="slide">
   <div class="kicker">Understanding Receipt on every PR</div>
   <h2 style="margin-top:18px;">Did anyone actually understand this PR, or rubber-stamp it?</h2>
@@ -168,10 +176,10 @@
     <p class="mono" style="font-size:19px; color:var(--fog); margin-top:24px;">Still fogged: fingerprint in fogofwar/edits.py line 27, risky (hashing) · cache_key in fogofwar/tagger.py line 196, risky (hashing) · …</p>
   </div>
   <p style="font-size:22px; color:var(--dim); margin-top:22px;">Real output of <span class="mono">fog receipt</span> for the last day of commits on this repo. Each reviewer posts their own row from their own machine via <span class="mono">gh</span>.</p>
-  <div class="foot"><span class="mark">Fog of War</span><span>8</span></div>
+  <div class="foot"><span class="mark">Fog of War</span><span>9</span></div>
 </section>
 
-<!-- 9. AI, tested -->
+<!-- 10. AI, tested -->
 <section class="slide">
   <div class="kicker">The AI, and how we tested it</div>
   <h2 style="margin-top:18px;">Not a chatbot. Three models, each with its own test.</h2>
@@ -196,10 +204,10 @@
     </div>
   </div>
   <p class="src" style="margin-top:56px; font-size:19px;">Not run yet: the user study (6 to 10 developers) and the personalised vs generic A/B. Every graded answer is logged for them.</p>
-  <div class="foot"><span class="mark">Fog of War</span><span>9</span></div>
+  <div class="foot"><span class="mark">Fog of War</span><span>10</span></div>
 </section>
 
-<!-- 10. How it works -->
+<!-- 11. How it works -->
 <section class="slide">
   <div class="kicker">How it works, all on your machine</div>
   <h2 style="margin-top:18px;">Grounded in a real run, not a model's guess.</h2>
@@ -210,10 +218,10 @@
     <div style="border-top:2px solid var(--line); padding-top:22px;"><div class="paper" style="font-weight:600;">Show</div><p style="color:var(--fog); margin-top:10px;">FastAPI plus a WebGL fog map, replay, checks, the plugin and PR receipts.</p></div>
   </div>
   <p style="font-size:24px; color:var(--fog); margin-top:64px; max-width:1500px;">Explanations run on your Claude Code login, so there is no API key and no extra cost. Your code only goes to the LLM you already use.</p>
-  <div class="foot"><span class="mark">Fog of War</span><span>10</span></div>
+  <div class="foot"><span class="mark">Fog of War</span><span>11</span></div>
 </section>
 
-<!-- 11. Impact -->
+<!-- 12. Impact -->
 <section class="slide">
   <div class="kicker">Open source, MIT, installable today</div>
   <h2 style="margin-top:18px;">Every developer using AI has this debt. Now you can see it, and pay it down.</h2>
