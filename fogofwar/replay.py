@@ -32,6 +32,8 @@ def calls_of(trace: dict, fn: str, limit: int = 30) -> list[dict]:
                 "complete": end is not None,
                 "exit": x["kind"] if x else None,
                 "value": x.get("value") if x else None,
+                "locals": (x.get("locals") or {}) if x else {},
+                "exit_event": end,
             })
             if len(out) >= limit:
                 break

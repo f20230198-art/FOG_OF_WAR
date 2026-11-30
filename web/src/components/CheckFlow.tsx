@@ -18,6 +18,7 @@ const KIND_HINT: Record<Question["kind"], string> = {
   branch: "the arguments decide this",
   count: "",
   calls: "from the code, not the run",
+  value: "its own variable, as the call returns",
 };
 
 function Evidence({ g, onReplay, onLines }: { g: Graded; onReplay: Props["onReplay"]; onLines: Props["onLines"] }) {
@@ -131,7 +132,7 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
   const [check, setCheck] = useState<Check | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [predictResult, setPredictResult] = useState<Graded | null>(null);
-  const [results, setResults] = useState<(Graded | null)[]>([null, null]);
+  const [results, setResults] = useState<(Graded | null)[]>([]);
   const [choices, setChoices] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<"cleared" | "kept" | "concepts" | null>(null);
@@ -142,13 +143,14 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
   useEffect(() => {
     let live = true;
     setCheck(null);
-    setResults([null, null]);
+    setResults([]);
     setChoices({});
     setOutcome(null);
     fetchCheck(tileId, round)
       .then((c) => {
         if (!live) return;
         setCheck(c);
+        setResults(c.questions.map(() => null)); // one slot per check: 1 to 4 depending on the code
         setScores(c.concepts ?? []);
         setAnswered(false);
       })
@@ -179,6 +181,9 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
 
   const needPredict = !!check.predict && round === 0 && !predictResult;
   const threshold = check.threshold ?? 0.7;
+  const total = check.questions.length;
+  // complex code allows one slip on its long check; a partial check allows none (the server applies the same rule)
+  const allowedSlips = check.partial ? 0 : (check.tier?.slips ?? 0);
 
   function applyScores(g: Graded) {
     setAnswered(true);
@@ -211,7 +216,8 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
       setChoices(nextChoices);
       setResults(nextResults);
       if (nextResults.every(Boolean)) {
-        if (nextResults.every((r) => r!.correct)) {
+        const wrong = nextResults.filter((r) => !r!.correct).length;
+        if (wrong <= allowedSlips) {
           const res = await clearTile(tileId, nextChoices, round);
           if (res.cleared) {
             setOutcome("cleared");
@@ -233,10 +239,26 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
     }
   };
 
-  const currentQ = results[0] === null ? 0 : 1;
+  const firstOpen = results.findIndex((r) => r === null);
+  const currentQ = firstOpen === -1 ? total : firstOpen;
 
   return (
     <div className="mt-4 space-y-3">
+      {check.tier && (
+        <div className="border border-line bg-ink px-4 py-3 text-[12.5px] leading-relaxed">
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="text-paper">
+              <span className="font-semibold">{check.tier.label} code</span>
+              <span className="text-fog">
+                {" "}· {check.tier.checks} check{check.tier.checks === 1 ? "" : "s"} to clear
+                {allowedSlips > 0 && `, ${allowedSlips} slip allowed`}
+              </span>
+            </span>
+            {check.tier.score !== null && <span className="font-mono text-[11px] text-dim">difficulty {check.tier.score}</span>}
+          </div>
+          {check.partial && check.partial_reason && <p className="mt-1.5 text-fog">{check.partial_reason}</p>}
+        </div>
+      )}
       {scores.length > 0 && (
         <div className="border border-line bg-ink px-4 py-3">
           <div className="flex items-baseline justify-between text-[11.5px] text-dim">
@@ -281,7 +303,7 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
             <QuestionCard
               key={q.qid}
               q={q}
-              label={`Check ${k + 1} of ${check.questions.length}`}
+              label={`Check ${k + 1} of ${total}`}
               graded={results[k]}
               busy={busy}
               onPick={(i) => pick(k, i)}
@@ -293,13 +315,14 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
         )}
       {outcome === "cleared" && (
         <p className="text-[15px] font-medium text-amber">
-          Fog lifted. Both answers match what the code did in the recorded run.
+          Fog lifted. {total === 1 ? "Your answer matches" : "Your answers match"} what the code did in the recorded run.
+          {check.partial && <span className="text-fog"> Cleared on the checks this run supports.</span>}
         </p>
       )}
       {outcome === "concepts" && (
         <div className="text-[15px] leading-relaxed text-paper/85">
           <p>
-            Both answers were right, but the fog stays until every concept this code uses is above {threshold.toFixed(1)}:{" "}
+            {total === 1 ? "The answer was right" : "The answers were right"}, but the fog stays until every concept this code uses is above {threshold.toFixed(1)}:{" "}
             {below.map((c) => `${c.label} is at ${c.p.toFixed(2)}`).join(", ")}.
           </p>
           <button onClick={() => setRound((r) => r + 1)} className="mt-2 text-amber underline decoration-amber/40 underline-offset-2">
@@ -311,10 +334,10 @@ export function CheckFlow({ tileId, onReplay, onLines, onCleared, onManualClear,
         <div className="text-[15px] leading-relaxed text-paper/85">
           <p>The fog stays. Read the explanation or watch the replay, then try again.</p>
           <button onClick={() => setRound((r) => r + 1)} className="mt-2 text-amber underline decoration-amber/40 underline-offset-2">
-            Try again{(check.pool ?? 0) > 2 ? " with different questions" : ""}
+            Try again{(check.pool ?? 0) > total ? " with different questions" : ""}
           </button>
-          {(check.pool ?? 0) <= 2 && (
-            <p className="mt-1 text-[11.5px] text-dim">This run only supports these two questions, so they will repeat.</p>
+          {(check.pool ?? 0) <= total && (
+            <p className="mt-1 text-[11.5px] text-dim">This run only supports these questions, so they will repeat.</p>
           )}
         </div>
       )}

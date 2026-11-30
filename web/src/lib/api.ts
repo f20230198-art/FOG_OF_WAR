@@ -84,7 +84,7 @@ export const answer = (id: string, qid: string, choice: number, round: number) =
   post<Graded>("/api/answer", { id, qid, choice, round });
 
 export const clearTile = (id: string, answers: Record<string, number>, round: number) =>
-  post<{ cleared: boolean; stats: Stats; reason?: "answers" | "concepts"; below?: ConceptScore[]; threshold?: number }>(
+  post<{ cleared: boolean; stats: Stats; reason?: "answers" | "concepts"; below?: ConceptScore[]; threshold?: number; partial?: boolean; wrong?: number; allowed?: number }>(
     "/api/clear",
     { id, answers, round },
   );

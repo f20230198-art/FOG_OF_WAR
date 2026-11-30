@@ -418,7 +418,8 @@ def create_app(repo: Path) -> FastAPI:
     def get_check(id: str, round: int = 0):
         _, f, chk = check_for(id, round)
         n_opts = len(chk["questions"][0]["options"]) if chk["questions"] else 4
-        return {**{k: chk.get(k) for k in ("available", "reason", "trace", "round", "pool")},
+        return {**{k: chk.get(k) for k in ("available", "reason", "trace", "round", "pool",
+                                           "tier", "needed", "partial", "partial_reason")},
                 "predict": questions.public(chk["predict"]),
                 "questions": [questions.public(q) for q in chk["questions"]],
                 "concepts": learner.projection(concept_ids(f), n_opts),
@@ -446,8 +447,11 @@ def create_app(repo: Path) -> FastAPI:
         if not chk["available"]:
             raise HTTPException(400, chk["reason"])
         results = [questions.grade(chk, q["qid"], body.answers.get(q["qid"], -1)) for q in chk["questions"]]
-        if not all(r and r["correct"] for r in results):
-            return {"cleared": False, "reason": "answers", "stats": debt_stats(g, understood())}
+        wrong = sum(1 for r in results if not (r and r["correct"]))
+        slips = questions.allowed_slips(chk)
+        if wrong > slips:
+            return {"cleared": False, "reason": "answers", "wrong": wrong, "allowed": slips,
+                    "stats": debt_stats(g, understood())}
         low = learner.below_threshold(concept_ids(f))
         if low:
             # PRD: a tile clears only when every concept it uses is above the threshold
@@ -456,10 +460,12 @@ def create_app(repo: Path) -> FastAPI:
         with lock:
             state = store.load_state(repo)
             state["understood"][f["id"]] = {"at": int(time.time()), "source_hash": source_hash(f), "via": "check",
-                                            "trace": chk["trace"]}
+                                            "trace": chk["trace"], "tier": (chk.get("tier") or {}).get("tier"),
+                                            "checks": len(results), "partial": bool(chk.get("partial"))}
             store.save_state(repo, state)
         agent_refresh()
-        return {"cleared": True, "stats": debt_stats(g, state["understood"])}
+        return {"cleared": True, "partial": bool(chk.get("partial")), "tier": chk.get("tier"),
+                "stats": debt_stats(g, state["understood"])}
 
     # ------------------------------------------------------------ comprehension-aware agent (CLAUDE.md)
     def agent_refresh() -> None:

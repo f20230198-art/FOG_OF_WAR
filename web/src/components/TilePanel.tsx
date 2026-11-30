@@ -278,7 +278,7 @@ export function TilePanel({ open, detail: d, loading, error, busy, onClose, onNa
             {d.fogged ? (
               <div className="flex items-center justify-between gap-4">
                 <p className="text-[12px] leading-snug text-dim">
-                  Predict what it does, then answer two questions about what it really did. Two right answers lift the fog.
+                  Predict what it does, then answer questions about what it really did: 1 for simple code, up to 4 for complex code. Right answers lift the fog.
                 </p>
                 {checking ? (
                   <button onClick={() => setChecking(false)} className="shrink-0 border border-line px-4 py-2 text-[13px] text-fog hover:text-paper">

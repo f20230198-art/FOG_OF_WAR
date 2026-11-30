@@ -8,9 +8,14 @@ its answer is what the trace shows that call did:
   return  - what the call returned / yielded / raised; wrong options are other
             real values seen in the run
   count   - how many times the call invoked a callee
+  value   - what one of its own variables held when the call returned (locals
+            recorded at the return event); never written in a test's asserts
   calls   - fallback without a trace: which function it calls (static graph)
 
-The predict card uses the first question; the check uses the next two.
+The predict card uses the first question. How many checks follow depends on
+the function's difficulty tier (difficulty.py): 1 for trivial code, up to 4 for
+complex or risky code, mixing question kinds where the run allows. When the run
+cannot supply that many, the check asks what it has and is marked partial.
 """
 
 from __future__ import annotations
@@ -19,9 +24,11 @@ import hashlib
 import random
 import re
 
+from . import difficulty
 from . import replay as replay_mod
 
 MAX_CALLS = 12  # recorded calls considered per function
+MAX_VALUE_QUESTIONS = 3
 
 
 def _name(fid: str) -> str:
@@ -52,6 +59,93 @@ def _distinct(answer: str, distractors: list[str], width: int = 48) -> list[str]
             seen.add(d[:width])
             out.append(d)
     return out
+
+
+def _askable_value(v: str | None) -> bool:
+    """A recorded value someone could reason their way to: short, not cut off, not float noise
+    like 1.6150..., not an object repr."""
+    return (v is not None and _readable(v, 60) and "…" not in v and not v.startswith("<")
+            and re.fullmatch(r"-?\d+\.\d{3,}", v) is None)
+
+
+def _shape(v: str) -> str:
+    if v in ("True", "False"):
+        return "bool"
+    if v == "None":
+        return "none"
+    if v[:1] in "'\"":
+        return "str"
+    if re.fullmatch(r"-?\d+(\.\d+)?", v):
+        return "num"
+    return v[:1]
+
+
+def _assigned_line(fn: dict, var: str) -> int | None:
+    """The last line in the function's source that assigns `var` (for the evidence)."""
+    pat = re.compile(rf"^\s*(?:for\s+(?:[\w\s,()]*\b)?{re.escape(var)}\b.*\bin\b|"
+                     rf"(?:[\w\s,()]*\b)?{re.escape(var)}\b(?:\s*,\s*\w+)*\s*(?:[-+*/%|&]?=)(?!=))")
+    found = None
+    for i, line in enumerate(fn.get("source", "").splitlines()):
+        if pat.match(line):
+            found = fn["start"] + i
+    return found
+
+
+def _value_questions(fid: str, fn: dict, runs: list[dict]) -> list[dict]:
+    """"When f(...) returns, what is <var>?" from locals recorded at the return event."""
+    out: list[dict] = []
+    used_vars: set[str] = set()
+    for run in runs:
+        c = run["call"]
+        if c["exit"] != "return" or not c.get("locals"):
+            continue
+        for var, val in c["locals"].items():
+            if len(out) >= MAX_VALUE_QUESTIONS or var in used_vars or not _askable_value(val):
+                continue
+            if val == c["value"]:
+                continue  # same as the return value: the return question already asks it
+            pool = [o["call"]["locals"].get(var) for o in runs if o is not run]
+            pool += [v for k, v in c["locals"].items() if k != var]
+            pool += [v for v in c["args"].values()]
+            pool += [o["call"]["value"] for o in runs]
+            pool = [p for p in pool if _askable_value(p) and p != val]
+            pool.sort(key=lambda p: _shape(p) != _shape(val))  # same kind of value first: no free eliminations
+            distractors = _distinct(val, pool)
+            if len(distractors) < 2:
+                continue
+            line = _assigned_line(fn, var)
+            used_vars.add(var)
+            out.append(_question(
+                fid, "value", c["event"],
+                f"When {_name(fid)} reaches its return here, what is {var}?", _call_text(fid, c["args"]),
+                val, distractors,
+                {"text": f"When this call returned, {var} was {val}" + (f" (last set on line {line})." if line else "."),
+                 "events": [c["event"]] + ([c["exit_event"]] if c.get("exit_event") is not None else []),
+                 "line": line},
+            ))
+    return out
+
+
+def _pick(pool: list[dict], need: int, kinds: int, round: int) -> list[dict]:
+    """`need` questions from the pool, rotated by round, covering at least `kinds` question kinds
+    when the pool has them."""
+    if not pool:
+        return []
+    k = (round * need) % len(pool)
+    order = pool[k:] + pool[:k]
+    picked: list[dict] = []
+    for q in order:  # one of each kind first
+        if len({p["kind"] for p in picked}) >= kinds:
+            break
+        if q["kind"] not in {p["kind"] for p in picked}:
+            picked.append(q)
+    for q in order:
+        if len(picked) >= need:
+            break
+        if q not in picked:
+            picked.append(q)
+    picked = picked[:need]
+    return sorted(picked, key=order.index)
 
 
 def _qid(*parts) -> str:
@@ -153,6 +247,9 @@ def make_check(fn: dict, idx: dict, trace: dict | None, round: int = 0) -> dict:
         ))
         break
 
+    # ---- value: what one of its own variables held at the return
+    cands.extend(_value_questions(fid, fn, runs))
+
     cands.extend(returns[1:])
 
     # ---- static fallback: which of these does it call (from the code)?
@@ -179,19 +276,40 @@ def make_check(fn: dict, idx: dict, trace: dict | None, round: int = 0) -> dict:
     # questions whose options are short enough to read come first (stable: order kept otherwise)
     cands.sort(key=lambda q: max(len(o) for o in q["options"]) > 48)
 
-    if len(cands) < 2:
-        reason = ("Not enough recorded behaviour to ask about this function yet. Record a run that calls it "
-                  "(fog trace -- pytest) to get questions with exact answers.") if not runs else \
-                 "The recorded run does not vary enough here to ask two questions with exact answers."
-        return {"available": False, "reason": reason, "predict": None, "questions": [],
-                "trace": trace["id"] if trace else None}
+    tier = difficulty.tier_of(fn)
+    need = tier["checks"]
+    tier_info = {"tier": tier["tier"], "label": tier["label"], "checks": need, "slips": tier["slips"],
+                 "score": (fn.get("difficulty") or {}).get("score")}
 
-    predict = cands[0] if len(cands) >= 3 else None
+    if not cands or not runs:  # the static fallback only tops up a check, never makes one on its own
+        reason =("Not enough recorded behaviour to ask about this function yet. Record a run that calls it "
+                  "(fog trace -- pytest) to get questions with exact answers.") if not runs else \
+                 ("The recorded run does not vary enough here to ask a question with an exact answer. "
+                  "Add a test that calls it with different arguments.")
+        return {"available": False, "reason": reason, "predict": None, "questions": [],
+                "trace": trace["id"] if trace else None, "tier": tier_info}
+
+    # the predict card only when the checks still get every question they need
+    predict = cands[0] if len(cands) > need else None
     pool = cands[1:] if predict else cands
-    k = (round * 2) % len(pool) if len(pool) > 2 else 0
-    quiz = (pool[k:] + pool[:k])[:2]
+    quiz = _pick(pool, need, tier["kinds"], round)
+    partial = len(quiz) < need
+    note = None
+    if partial:
+        note = (f"{tier['label']} code needs {need} checks, but the recorded run only supports {len(quiz)}. "
+                f"Add tests that call {_name(fid)} with other arguments, or that take its other branches, "
+                f"to get the rest.")
     return {"available": True, "reason": None, "predict": predict, "questions": quiz,
-            "trace": trace["id"] if trace else None, "round": round, "pool": len(pool)}
+            "trace": trace["id"] if trace else None, "round": round, "pool": len(pool),
+            "tier": tier_info, "needed": need, "partial": partial, "partial_reason": note}
+
+
+def allowed_slips(check: dict) -> int:
+    """Wrong answers a check may contain and still clear: complex code allows one on its long
+    check; a partial check (fewer questions than the tier needs) allows none."""
+    if check.get("partial"):
+        return 0
+    return (check.get("tier") or {}).get("slips", 0)
 
 
 def public(q: dict | None) -> dict | None:

@@ -25,6 +25,7 @@ from pathlib import Path
 from .scanner import EXCLUDED_DIRS
 
 REPR_LIMIT = 80
+MAX_LOCALS = 8  # local variables kept per return event
 SECRET_NAME_RE = re.compile(r"pass(word|wd|phrase)|secret|api_?key|private_?key|credential", re.I)
 _OWN_FILES = {os.path.normcase(os.path.abspath(p))
               for p in (__file__, Path(__file__).with_name("_trace_boot.py"), Path(__file__).with_name("_whatif_boot.py"))}
@@ -184,8 +185,26 @@ class Recorder:
             ev["value"] = truncate(f"{etype.__name__}: {self._safe_repr(evalue)}")
         else:
             ev["value"] = self._safe_repr(arg)
+            if kind == "return":
+                loc = self._locals(frame)
+                if loc:
+                    ev["locals"] = loc
         self.events.append(ev)
         return self._local
+
+    def _locals(self, frame) -> dict[str, str]:
+        """The function's own variables (not its arguments) as the call returns, for questions
+        like "what is `best` when report returns?". Small reprs only; secret-looking names redacted."""
+        code = frame.f_code
+        n = code.co_argcount + code.co_kwonlyargcount
+        n += bool(code.co_flags & CO_VARARGS) + bool(code.co_flags & CO_VARKEYWORDS)
+        loc = frame.f_locals
+        out = {}
+        for name in code.co_varnames[n:]:
+            if name.startswith("_") or name not in loc or len(out) >= MAX_LOCALS:
+                continue
+            out[name] = self._safe_repr(loc[name], name)
+        return out
 
     @staticmethod
     def _exit_kind(frame, exc) -> str:

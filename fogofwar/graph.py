@@ -6,7 +6,7 @@ import hashlib
 import time
 from pathlib import Path
 
-from . import tagger
+from . import difficulty, tagger
 from .authorship import annotate
 from .scanner import scan
 
@@ -17,6 +17,7 @@ def build_graph(root: Path) -> dict:
     g = scan(root)
     annotate(root, g)
     tagger.annotate(root, g)
+    difficulty.annotate(g)  # after tagging: risky concepts raise the tier
     g["version"] = 1
     g["scanned_at"] = int(time.time())
     g["fog_threshold"] = FOG_THRESHOLD

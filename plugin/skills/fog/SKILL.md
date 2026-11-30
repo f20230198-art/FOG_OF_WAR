@@ -32,14 +32,15 @@ Run every command from the repository root.
 3. **Get the questions.** Run `fog check <id>`. The output is JSON.
    - If `available` is false, tell the user the `reason`. Offer to explain the function instead (read it and explain it plainly), and mention `fog open` for the replay. Stop the check.
    - `concepts` lists the user's current score per concept (0 to 1, cleared at `threshold`). Mention the weakest one or two in one line.
+   - `tier` says how hard the code is and how many checks clear it (`tier.checks`: 1 for trivial code, up to 4 for complex code; `tier.slips` wrong answers are allowed). Say it in one line, for example "Moderate code: 3 checks". If `partial` is true, also give `partial_reason`: the recorded run supports fewer checks than the tier needs.
 
 4. **Predict first** (only if `predict` is not null). Ask the `prompt`, show `code` if present, and offer the `options` labelled A, B, C, D. Use AskUserQuestion with one option per answer when you have it; otherwise list them and wait for the user's reply. Then run `fog answer <id> <qid> <letter>`. Report whether the prediction matched what the code really did, and give `why`. This answer counts toward the user's scores but not toward clearing.
 
-5. **Two checks.** For each entry in `questions`, in order: ask it the same way, wait for the answer, then run `fog answer <id> <qid> <letter>`. After each one, say right or not and give `why`. If it was wrong, now explain the relevant part of the code, pointing at `why.line`. Keep each letter the user chose.
+5. **The checks.** There are as many as `questions` holds (1 to 4). For each entry, in order: ask it the same way, wait for the answer, then run `fog answer <id> <qid> <letter>`. After each one, say right or not and give `why`. If it was wrong, now explain the relevant part of the code, pointing at `why.line`. Keep each letter the user chose.
 
-6. **Try to lift the fog.** Run `fog clear <id> <qid1>=<letter1> <qid2>=<letter2>` with the two check answers.
+6. **Try to lift the fog.** Run `fog clear <id> <qid1>=<letter1> <qid2>=<letter2> ...` with every check answer, one `<qid>=<letter>` per question.
    - `"cleared": true`: say the fog is lifted and give the new comprehension debt (`stats.debt` as a percentage).
-   - `"reason": "concepts"`: both answers were right, but some concepts are still below the threshold (`below`). Say which, and offer another round: repeat steps 3 to 6 with `--round 1` (then 2, and so on) on `check`, `answer` and `clear`.
+   - `"reason": "concepts"`: the answers were right, but some concepts are still below the threshold (`below`). Say which, and offer another round: repeat steps 3 to 6 with `--round 1` (then 2, and so on) on `check`, `answer` and `clear`.
    - `"reason": "answers"`: the fog stays. Offer to go through the code together, then try a new round with `--round 1`.
 
 7. Mention that `fog open` shows the map, where the fog updates live, and that `fog status` lists what is still fogged.

@@ -205,7 +205,7 @@ export type ExplanationResult = {
 
 export type Question = {
   qid: string;
-  kind: "return" | "branch" | "count" | "calls";
+  kind: "return" | "branch" | "count" | "calls" | "value";
   call: number | null;
   prompt: string;
   code: string | null;
@@ -222,6 +222,12 @@ export type Check = {
   questions: Question[];
   concepts?: ConceptScore[];
   threshold?: number;
+  /** how hard the code is, and so how many checks clear it */
+  tier?: { tier: string; label: string; checks: number; slips: number; score: number | null };
+  needed?: number;
+  /** the recorded run supports fewer questions than the tier needs */
+  partial?: boolean;
+  partial_reason?: string | null;
 };
 
 export type Graded = {
