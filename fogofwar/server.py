@@ -1,0 +1,237 @@
+"""Local API on port 4242: serves the map, tiles, traces and the built web app."""
+
+from __future__ import annotations
+
+import os
+import re
+import threading
+import time
+import webbrowser
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from . import store
+from .graph import FOG_THRESHOLD, debt_stats, is_fogged, is_understood, source_hash
+
+WEB_DIR = Path(os.environ.get("FOG_WEB_DIR", Path(__file__).resolve().parent.parent / "web" / "out"))
+TRACE_NAME_RE = re.compile(r"^[\w.-]+$")
+
+
+class _Cache:
+    """Reload JSON files only when they change on disk."""
+
+    def __init__(self):
+        self._data: dict[Path, tuple[float, object]] = {}
+        self._lock = threading.Lock()
+
+    def get(self, path: Path):
+        try:
+            mtime = path.stat().st_mtime
+        except FileNotFoundError:
+            return None
+        with self._lock:
+            hit = self._data.get(path)
+            if hit and hit[0] == mtime:
+                return hit[1]
+        data = store.read_json(path)
+        with self._lock:
+            self._data[path] = (mtime, data)
+        return data
+
+
+class TileRef(BaseModel):
+    id: str
+
+
+def create_app(repo: Path) -> FastAPI:
+    repo = repo.resolve()
+    cache = _Cache()
+    lock = threading.Lock()
+    app = FastAPI(title="Fog of War", docs_url="/api/docs", openapi_url="/api/openapi.json")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+        allow_methods=["GET", "POST", "DELETE"],
+        allow_headers=["*"],
+    )
+
+    def graph() -> dict:
+        g = cache.get(store.graph_path(repo))
+        if g is None:
+            raise HTTPException(404, f"No map yet. Run `fog init` in {repo.name}.")
+        return g
+
+    def index(g: dict) -> dict:
+        idx = g.get("_index")
+        if idx is None:
+            callers: dict[str, list[dict]] = {}
+            callees: dict[str, list[dict]] = {}
+            for e in g["edges"]:
+                callers.setdefault(e["to"], []).append(e)
+                callees.setdefault(e["from"], []).append(e)
+            idx = g["_index"] = {"fn": {f["id"]: f for f in g["functions"]}, "callers": callers, "callees": callees}
+        return idx
+
+    def trace_files() -> list[Path]:
+        d = store.traces_dir(repo)
+        return sorted(d.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True) if d.exists() else []
+
+    def latest_trace() -> dict | None:
+        files = trace_files()
+        return cache.get(files[0]) if files else None
+
+    def understood() -> dict:
+        return store.load_state(repo)["understood"]
+
+    # ------------------------------------------------------------ routes
+    @app.get("/api/health")
+    def health():
+        return {"ok": True, "repo": repo.name}
+
+    @app.get("/api/map")
+    def get_map():
+        g = graph()
+        u = understood()
+        tr = latest_trace()
+        traced = tr["functions"] if tr else {}
+        tiles = []
+        for f in g["functions"]:
+            tiles.append({
+                "id": f["id"], "name": f["name"], "qualname": f["qualname"], "file": f["file"],
+                "kind": f["kind"], "lineno": f["lineno"], "lines": f.get("total_lines", 0),
+                "ai_fraction": f.get("ai_fraction", 0.0), "agents": f.get("agents", {}),
+                "last_time": f.get("last_time"),
+                "fogged": is_fogged(f, u), "understood": is_understood(f, u),
+                "traced_calls": traced.get(f["id"], 0),
+            })
+        recent = sorted((c for c in g.get("commits", {}).values() if c["ai"] and c.get("time")),
+                        key=lambda c: -c["time"])[:6]
+        changed_by_commit: dict[str, int] = {}
+        for f in g["functions"]:
+            for sha in {r[2] for r in f.get("blame", [])}:
+                changed_by_commit[sha] = changed_by_commit.get(sha, 0) + 1
+        return {
+            "repo": g["repo"], "scanned_at": g["scanned_at"], "authorship": g.get("authorship"),
+            "fog_threshold": FOG_THRESHOLD, "stats": debt_stats(g, u), "tiles": tiles,
+            "recent_ai_commits": [{**{k: c[k] for k in ("sha", "short", "summary", "agent", "time", "author")},
+                                   "tiles": changed_by_commit.get(c["sha"], 0)} for c in recent],
+            "trace": {k: tr[k] for k in ("id", "command", "started_at", "event_count", "exit_code")} if tr else None,
+            "errors": g.get("errors", []),
+        }
+
+    @app.get("/api/tile")
+    def get_tile(id: str):
+        g = graph()
+        idx = index(g)
+        f = idx["fn"].get(id)
+        if f is None:
+            raise HTTPException(404, "No such tile")
+        u = understood()
+        commits = g.get("commits", {})
+        tr = latest_trace()
+
+        def ref(nid: str) -> dict:
+            o = idx["fn"].get(nid)
+            return {"id": nid, "name": o["qualname"] if o else nid.split("::")[-1], "file": nid.split("::")[0],
+                    "on_map": o is not None, "fogged": is_fogged(o, u) if o else False}
+
+        callers = {e["from"]: {**ref(e["from"]), "static": True, "lines": e["lines"], "traced": 0}
+                   for e in idx["callers"].get(id, [])}
+        callees = {e["to"]: {**ref(e["to"]), "static": True, "lines": e["lines"], "traced": 0}
+                   for e in idx["callees"].get(id, [])}
+        samples: list[dict] = []
+        if tr:
+            for e in tr["edges"]:
+                if e["to"] == id:
+                    callers.setdefault(e["from"], {**ref(e["from"]), "static": False, "lines": []})["traced"] = e["count"]
+                if e["from"] == id:
+                    callees.setdefault(e["to"], {**ref(e["to"]), "static": False, "lines": []})["traced"] = e["count"]
+            exits = {}
+            for ev in tr["events"]:
+                if ev["kind"] != "call" and ev["fn"] == id:
+                    exits[ev["call"]] = ev
+            for ev in tr["events"]:
+                if ev["kind"] == "call" and ev["fn"] == id:
+                    x = exits.get(ev["i"])
+                    samples.append({"event": ev["i"], "args": ev.get("args", {}),
+                                    "exit": x["kind"] if x else None, "value": x.get("value") if x else None})
+                    if len(samples) >= 3:
+                        break
+
+        used = {r[2] for r in f.get("blame", [])}
+        return {
+            **{k: v for k, v in f.items() if k not in ("own_lines",)},
+            "fogged": is_fogged(f, u), "understood": is_understood(f, u),
+            "commits": {s: commits[s] for s in used if s in commits},
+            "callers": sorted(callers.values(), key=lambda c: (-c["traced"], c["id"])),
+            "callees": sorted(callees.values(), key=lambda c: (-c["traced"], c["id"])),
+            "trace": {"id": tr["id"], "calls": tr["functions"].get(id, 0), "samples": samples,
+                      "command": tr["command"]} if tr else None,
+        }
+
+    @app.post("/api/understood")
+    def mark_understood(body: TileRef):
+        g = graph()
+        f = index(g)["fn"].get(body.id)
+        if f is None:
+            raise HTTPException(404, "No such tile")
+        with lock:
+            state = store.load_state(repo)
+            state["understood"][body.id] = {"at": int(time.time()), "source_hash": source_hash(f), "via": "manual"}
+            store.save_state(repo, state)
+        return {"stats": debt_stats(g, state["understood"])}
+
+    @app.delete("/api/understood")
+    def unmark_understood(id: str):
+        g = graph()
+        with lock:
+            state = store.load_state(repo)
+            state["understood"].pop(id, None)
+            store.save_state(repo, state)
+        return {"stats": debt_stats(g, state["understood"])}
+
+    @app.get("/api/traces")
+    def list_traces():
+        out = []
+        for p in trace_files():
+            t = cache.get(p)
+            if t:
+                out.append({k: t.get(k) for k in ("id", "command", "started_at", "event_count", "truncated", "exit_code", "wall_ms")})
+        return out
+
+    @app.get("/api/traces/{name}")
+    def get_trace(name: str):
+        if not TRACE_NAME_RE.match(name):
+            raise HTTPException(400, "Bad trace name")
+        t = cache.get(store.traces_dir(repo) / f"{name}.json")
+        if t is None:
+            raise HTTPException(404, "No such trace")
+        return JSONResponse(t)
+
+    # ------------------------------------------------------------ web app
+    if (WEB_DIR / "index.html").exists():
+        app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
+    else:
+        @app.get("/")
+        def not_built():
+            return JSONResponse({"error": "Web app not built. Run: npm --prefix web install && npm --prefix web run build"}, 503)
+
+    return app
+
+
+def serve(repo: Path, host: str = "127.0.0.1", port: int = 4242, open_browser: bool = True) -> None:
+    import uvicorn
+
+    app = create_app(repo)
+    url = f"http://localhost:{port}"
+    print(f"Fog of War: serving {repo.name} at {url}  (Ctrl+C to stop)")
+    if not (WEB_DIR / "index.html").exists():
+        print("  web app not built yet: npm --prefix web install && npm --prefix web run build")
+    if open_browser:
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+    uvicorn.run(app, host=host, port=port, log_level="warning")
