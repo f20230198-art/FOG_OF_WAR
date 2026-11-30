@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "oversized-h1",
+        "value": "*",
+        "files": [
+          "pitch/deck.html"
+        ],
+        "createdAt": "2026-11-30T14:29:05.754Z",
+        "reason": "Claude: 1920x1080 slide deck, not a web page; slide 2 is the single full-slide hook question the PRD demo script (section 14) specifies, and the title slide's 3-line headline leaves room for the lede and byline (checked in the rendered slides)"
+      }
+    ]
+  }
+}
