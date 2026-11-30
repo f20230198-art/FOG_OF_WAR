@@ -58,6 +58,11 @@ export const fetchExplanation = async (id: string): Promise<ExplanationResult | 
   return json<ExplanationResult>(r);
 };
 
+export const fetchLlm = () =>
+  fetch("/api/llm", { cache: "no-store" }).then((r) =>
+    json<{ available: { name: string; label: string }[]; default: string | null }>(r),
+  );
+
 export const explain = (id: string, refresh = false) =>
   fetch("/api/explain", {
     method: "POST",

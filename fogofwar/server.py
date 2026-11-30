@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import concepts, explainer, learner, questions, replay, store
+from . import concepts, explainer, learner, llm, questions, replay, store
 from .graph import FOG_THRESHOLD, debt_stats, is_fogged, is_understood, source_hash
 
 WEB_DIR = Path(os.environ.get("FOG_WEB_DIR", Path(__file__).resolve().parent.parent / "web" / "out"))
@@ -315,6 +315,11 @@ def create_app(repo: Path) -> FastAPI:
                 learning.append(c.label)
         return {"experience": profile.get("experience"), "style": profile.get("style"),
                 "depth": profile.get("depth"), "known": known, "learning": learning}
+
+    @app.get("/api/llm")
+    def get_llm():
+        """Which LLM would write explanations (nothing else needs one)."""
+        return llm.status()
 
     @app.get("/api/explanation")
     def get_explanation(id: str, call: int | None = None):

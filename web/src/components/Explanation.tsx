@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { explain, fetchExplanation } from "@/lib/api";
+import { explain, fetchExplanation, fetchLlm } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import type { ExplanationResult } from "@/lib/types";
 
@@ -61,6 +61,13 @@ export function Explanation({ tileId, hasRun, onLines, onEvent }: Props) {
   const [state, setState] = useState<"checking" | "idle" | "loading" | "ready" | "error">("checking");
   const [error, setError] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  const [via, setVia] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    fetchLlm()
+      .then((l) => setVia(l.available[0]?.label ?? null))
+      .catch(() => setVia(null));
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -107,8 +114,10 @@ export function Explanation({ tileId, hasRun, onLines, onEvent }: Props) {
     return (
       <div className="mt-5 border border-line bg-ink px-4 py-4">
         <p className="text-[13px] leading-relaxed text-fog">
-          Claude reads this function{hasRun ? " and its recorded run" : ""}, then a checker confirms every line number,
+          An LLM reads this function{hasRun ? " and its recorded run" : ""}, then a checker confirms every line number,
           code fragment and value it cites before you see it.
+          {via ? ` It runs on ${via}, so there is no extra cost.` : ""}
+          {via === null && " No LLM is set up: log in to Claude Code (no API key needed), or put GEMINI_API_KEY in .env."}
           {!hasRun && " No recorded run covers this function, so the explanation can only cite the code."}
         </p>
         {state === "loading" ? (
@@ -137,7 +146,9 @@ export function Explanation({ tileId, hasRun, onLines, onEvent }: Props) {
 
   return (
     <div className="mt-5">
-      <p className="font-serif text-[21px] italic leading-snug text-paper">{e.summary}</p>
+      <p className="font-serif text-[21px] italic leading-snug text-paper">
+        <Rich text={e.summary} />
+      </p>
       <ol className="mt-5 space-y-5">
         {e.steps.map((st, k) => (
           <li
@@ -209,7 +220,8 @@ export function Explanation({ tileId, hasRun, onLines, onEvent }: Props) {
           </p>
         )}
         <p className="mt-1">
-          {data.model} · effort {data.effort} · {data.seconds}s · {data.usage.input_tokens.toLocaleString()} in /{" "}
+          {data.model}
+          {data.backend_label ? ` via ${data.backend_label}` : ""} · {data.seconds}s · {data.usage.input_tokens.toLocaleString()} in /{" "}
           {data.usage.output_tokens.toLocaleString()} out tokens · {timeAgo(data.created_at)} ·{" "}
           <button onClick={() => run(true)} className="underline decoration-line underline-offset-2 hover:text-paper">
             regenerate

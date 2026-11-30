@@ -164,6 +164,8 @@ export type ExplanationResult = {
   trace: string | null;
   call_event: number | null;
   model: string;
+  backend?: string;
+  backend_label?: string;
   effort: string;
   created_at: number;
   seconds: number;

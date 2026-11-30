@@ -18,11 +18,10 @@ import re
 import time
 from pathlib import Path
 
+from . import llm
 from . import replay as replay_mod
 from . import store
 
-MODEL = os.environ.get("FOG_MODEL", "claude-opus-5-5")
-EFFORT = os.environ.get("FOG_EFFORT", "high")
 MAX_ATTEMPTS = 3
 PROMPT_VERSION = 1
 
@@ -312,85 +311,61 @@ def prune(expl: dict, ctx: dict, report: dict) -> tuple[dict, list[str]]:
 
 # ---------------------------------------------------------------- generation
 
-def _client():
-    try:
-        import anthropic
-    except ImportError as e:  # pragma: no cover
-        raise ExplainError("The `anthropic` package is not installed: pip install -e .") from e
-    return anthropic, anthropic.Anthropic()
+def _retry_prompt(prompt: str, previous: dict, problems: list[str]) -> str:
+    """Stateless regeneration, so it works the same on every backend."""
+    return (prompt + "\n\n<previous_answer>\n" + json.dumps(previous, ensure_ascii=False) + "\n</previous_answer>\n\n"
+            "A program checked the citations in your previous answer against the source and the recorded run. "
+            "These failed:\n- " + "\n- ".join(problems) +
+            "\nReturn the full JSON again with every citation corrected. "
+            "Drop a claim rather than cite something that is not there.")
 
 
-def _call(anthropic, client, messages: list) -> tuple[dict, list, dict]:
-    resp = client.beta.messages.create(
-        model=MODEL,
-        max_tokens=16000,
-        system=SYSTEM,
-        messages=messages,
-        output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": SCHEMA}},
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
-    )
-    usage = {"input_tokens": resp.usage.input_tokens, "output_tokens": resp.usage.output_tokens}
-    if resp.stop_reason == "refusal":
-        raise ExplainError("Claude declined to explain this code.")
-    if resp.stop_reason == "max_tokens":
-        raise ExplainError("The explanation ran past the token limit.")
-    text = next((b.text for b in resp.content if b.type == "text"), None)
-    if text is None:
-        raise ExplainError("Claude returned no explanation text.")
-    return json.loads(text), resp.content, {**usage, "model": resp.model}
+def _generate(prompt: str) -> tuple[dict, dict]:
+    """Ask the first backend that works; fall through to the next on failure."""
+    tried: list[str] = []
+    for b in llm.backends():
+        try:
+            data, usage = b.generate(SYSTEM, prompt, SCHEMA)
+            return data, {**usage, "backend": b.name, "backend_label": b.label}
+        except (llm.BackendError, json.JSONDecodeError) as e:
+            tried.append(f"{b.label}: {e}")
+    if not tried:
+        raise ExplainError("No LLM available for explanations. Install Claude Code and log in (recommended, no API key), "
+                           "or set GEMINI_API_KEY or ANTHROPIC_API_KEY in a .env file.")
+    raise ExplainError("Every LLM backend failed. " + " | ".join(tried))
 
 
 def explain(fn: dict, graph_index: dict, trace: dict | None, call: int | None = None,
             reader: dict | None = None) -> dict:
     ctx = build_context(fn, graph_index, trace, call, reader)
-    anthropic, client = _client()
-    messages: list = [{"role": "user", "content": ctx["prompt"]}]
     attempts: list[dict] = []
     t0 = time.time()
     expl = report = None
     problems: list[str] = []
-    try:
-        for attempt in range(1, MAX_ATTEMPTS + 1):
-            expl, content, usage = _call(anthropic, client, messages)
-            problems, report = verify(expl, ctx)
-            attempts.append({"attempt": attempt, "problems": problems, **usage})
-            if not problems:
-                break
-            # regenerate: show Claude exactly which citations failed
-            messages = messages + [
-                {"role": "assistant", "content": content},
-                {"role": "user", "content": "A program checked your citations against the source and the recorded run. "
-                 "These failed:\n- " + "\n- ".join(problems) +
-                 "\nReturn the full JSON again with every citation corrected. Drop a claim rather than cite something that is not there."},
-            ]
-    except anthropic.AuthenticationError as e:
-        raise ExplainError("The Anthropic API key was rejected. Check ANTHROPIC_API_KEY in your .env.") from e
-    except anthropic.PermissionDeniedError as e:
-        raise ExplainError("This API key cannot use the model " + MODEL + ".") from e
-    except anthropic.RateLimitError as e:
-        raise ExplainError("Rate limited by the Anthropic API. Try again in a minute.") from e
-    except anthropic.APIConnectionError as e:
-        raise ExplainError("Could not reach the Anthropic API.") from e
-    except anthropic.APIStatusError as e:
-        raise ExplainError(f"Anthropic API error {e.status_code}: {e.message}") from e
-    except TypeError as e:
-        if "api_key" in str(e) or "auth" in str(e).lower():
-            raise ExplainError("No Anthropic API key found. Add ANTHROPIC_API_KEY to a .env file.") from e
-        raise
+    prompt = ctx["prompt"]
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        expl, usage = _generate(prompt)
+        problems, report = verify(expl, ctx)
+        attempts.append({"attempt": attempt, "problems": problems, **usage})
+        if not problems:
+            break
+        prompt = _retry_prompt(ctx["prompt"], expl, problems)
 
     dropped: list[str] = []
     if problems:
         expl, dropped = prune(expl, ctx, report)
         _, report = verify(expl, ctx)
+    last = attempts[-1]
     return {
         "version": PROMPT_VERSION,
         "fn": fn["id"],
         "source_hash": hashlib.sha1(fn["source"].encode()).hexdigest()[:16],
         "trace": ctx["trace_id"],
         "call_event": ctx["call_event"],
-        "model": attempts[-1]["model"] if attempts else MODEL,
-        "effort": EFFORT,
+        "model": last.get("model"),
+        "backend": last.get("backend"),
+        "backend_label": last.get("backend_label"),
+        "effort": llm.EFFORT,
         "created_at": int(time.time()),
         "seconds": round(time.time() - t0, 1),
         "explanation": expl,
@@ -410,8 +385,8 @@ def explain(fn: dict, graph_index: dict, trace: dict | None, call: int | None = 
 # ---------------------------------------------------------------- cache
 
 def cache_key(fn: dict, trace_id: str | None, call_event: int | None, reader: dict | None = None) -> str:
-    raw = json.dumps([PROMPT_VERSION, MODEL, EFFORT, fn["id"], fn["source"], trace_id, call_event, reader],
-                     sort_keys=True)
+    # an answer that passed verification is valid whichever backend wrote it
+    raw = json.dumps([PROMPT_VERSION, fn["id"], fn["source"], trace_id, call_event, reader], sort_keys=True)
     return hashlib.sha1(raw.encode()).hexdigest()[:20]
 
 

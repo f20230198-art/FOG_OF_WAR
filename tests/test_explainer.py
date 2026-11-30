@@ -86,15 +86,14 @@ def test_explain_regenerates_then_drops(tmp_path, monkeypatch):
     replies = [broken, ok]
     seen = []
 
-    def fake_call(anthropic, client, messages):
-        seen.append(messages)
-        return replies.pop(0), [], {"input_tokens": 10, "output_tokens": 5, "model": "test"}
+    def fake_generate(prompt):
+        seen.append(prompt)
+        return replies.pop(0), {"input_tokens": 10, "output_tokens": 5, "model": "test", "backend": "fake"}
 
-    monkeypatch.setattr(explainer, "_client", lambda: (pytest.importorskip("anthropic"), None))
-    monkeypatch.setattr(explainer, "_call", fake_call)
+    monkeypatch.setattr(explainer, "_generate", fake_generate)
     out = explainer.explain(fn, idx, trace, call)
     assert out["verification"]["attempts"] == 2 and out["verification"]["dropped"] == []
-    assert "line 999 is outside" in seen[1][-1]["content"]  # failures were sent back
+    assert "line 999 is outside" in seen[1] and "<previous_answer>" in seen[1]  # failures were sent back
     assert len(out["explanation"]["steps"]) == 1
 
     replies[:] = [broken, broken, broken]
@@ -102,3 +101,28 @@ def test_explain_regenerates_then_drops(tmp_path, monkeypatch):
     assert out["verification"]["attempts"] == 3
     assert [s["title"] for s in out["explanation"]["steps"]] == ["Reuse check"]
     assert out["verification"]["dropped"][0].startswith("step 2 (Made up)")
+
+
+
+def test_backends_fall_through_in_order(monkeypatch):
+    from fogofwar import llm
+
+    class Broken(llm.Backend):
+        name, label = "broken", "a broken backend"
+        def available(self): return True
+        def generate(self, system, prompt, schema): raise llm.BackendError("usage limit reached")
+
+    class Works(llm.Backend):
+        name, label = "works", "a working backend"
+        def available(self): return True
+        def generate(self, system, prompt, schema): return {"ok": True}, {"input_tokens": 1, "output_tokens": 1, "model": "m"}
+
+    monkeypatch.setattr(llm, "ALL", [Broken(), Works()])
+    data, usage = explainer._generate("p")
+    assert data == {"ok": True} and usage["backend"] == "works"
+    monkeypatch.setattr(llm, "ALL", [Broken()])
+    with pytest.raises(explainer.ExplainError, match="usage limit reached"):
+        explainer._generate("p")
+    monkeypatch.setattr(llm, "ALL", [])
+    with pytest.raises(explainer.ExplainError, match="Claude Code"):
+        explainer._generate("p")
