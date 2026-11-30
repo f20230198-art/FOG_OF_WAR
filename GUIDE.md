@@ -135,7 +135,7 @@ fog profile . --write                       # put your profile into CLAUDE.md
 fog receipt                                 # PR receipt preview (gh needed)
 claude --plugin-dir ./plugin                # Claude Code with the plugin, then /fog
 fog mcp                                     # MCP server for other agents
-python -m pytest -q                         # our own tests (67)
+python -m pytest -q                         # our own tests (78)
 ```
 
 ## Words you'll hear
@@ -159,7 +159,7 @@ python -m pytest -q                         # our own tests (67)
 fogofwar/        the Python core: scanner, tracer, learner, explainer, tagger, server, plugin hook, MCP
 web/             the web app (Next.js): map, replay, checks, constellation
 plugin/          the Claude Code plugin (hook + /fog skill)
-tests/           67 automated tests
+tests/           78 automated tests
 scripts/         the three test scripts behind our numbers
 results/         the measured numbers (JSON)
 pitch/           the deck (PDF), the demo script, the roll-in fallback

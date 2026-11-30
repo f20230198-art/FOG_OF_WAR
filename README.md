@@ -62,6 +62,16 @@ claude --plugin-dir ./plugin        # Claude Code with the Fog of War plugin
 
 Install the plugin from GitHub inside Claude Code: `/plugin marketplace add f20230198-art/FOG_OF_WAR`, then `/plugin install fog-of-war@fog-of-war`. `fog` must be on PATH where Claude Code runs.
 
+**Explanations without the `claude` CLI.** Copy `.env.example` to `.env` (in this checkout or in the repo you open) and set `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`. `FOG_LLM=gemini` skips the other backends. Keys are read when `fog open` starts, so restart it after changing `.env`.
+
+### Troubleshooting
+
+- **The map shows a different repo, or `fog open` reports `Errno 10048` / address in use.** Another `fog open` is still running on port 4242. Stop it, or use another port: `fog open <repo> --port 4277`.
+- **`ModuleNotFoundError` (for example `mcp`) after `git pull`.** New dependencies were added: run `pip install -e ".[dev]"` again.
+- **`pip install` fails with `CERTIFICATE_VERIFY_FAILED`** (corporate proxy, VPN or Cloudflare WARP). Upgrade pip first (`python -m pip install --upgrade pip`); recent pip uses the operating system's certificates.
+- **Explain says "Could not reach the Anthropic API" although the network works.** Check `pip list` for `pip_system_certs`: it replaces Python's SSL context at startup and clashes with the Anthropic SDK's own certificate handling. Uninstall it from fog's environment.
+- **Explain says "Every LLM backend failed".** The message lists each backend's reason. A Gemini `503` means Google is overloaded; fog already retried, so try again in a minute or set `FOG_GEMINI_MODEL=gemini-2.5-flash-lite`.
+
 **Other agents (MCP).** `fog mcp` is an MCP server with four tools:
 
 - `report_change`: the agent reports the lines it wrote, and they fog like Claude's, attributed to that agent.
@@ -109,7 +119,7 @@ flowchart LR
 | Questions | `fogofwar/questions.py` | Deterministic questions from the trace: what a call returned, which branch the arguments took, how many times it called something. No LLM is involved. |
 | Learner | `fogofwar/learner.py` | BKT per concept, with priors from onboarding. The guess rate is 1 over the number of options, and slip and learn rates are re-fitted with pyBKT once there are enough answers. Stored in `~/.fogofwar`. |
 | What-if | `fogofwar/whatif.py`, `_whatif_boot.py` | Rebuilds the arguments with `ast.literal_eval` (never `eval`) and refuses functions whose static call graph reaches I/O concepts. Re-runs in a separate process with a 15 s timeout, recording lines, twice: once with the recorded values and once with the change. |
-| Explainer | `fogofwar/explainer.py`, `llm.py` | Structured JSON with citations. Up to 3 attempts, then unverifiable claims are dropped. Backends are tried in order: Claude Code login (`claude -p`, tools off), Anthropic API, Gemini. |
+| Explainer | `fogofwar/explainer.py`, `llm.py` | Structured JSON with citations. Up to 3 attempts, then unverifiable claims are dropped. Backends are tried in order: Claude Code login (`claude -p`, tools off), Anthropic API, Gemini. Gemini answers are decoded against the schema; overload and rate-limit errors are retried with backoff, then fall back once to `gemini-2.5-flash-lite`. |
 | Tagger | `fogofwar/tagger.py`, `concepts.py` | Three layers, described below. |
 | Web | `web/` | Next.js static export served by FastAPI. PixiJS fog shader on a hex map, React Flow replay, live updates while Claude edits. |
 
