@@ -1,0 +1,1249 @@
+{
+ "n_functions": 99,
+ "n_labels": 247,
+ "labelled_by": "Claude Opus 5.5, reading each function blind to the tagger output (not hand labels)",
+ "labels_file": "results/tagger_aidev_labels_claude.jsonl",
+ "tagger": {
+  "embeddings": "sentence-transformers/all-MiniLM-L6-v2",
+  "candidate_min": 0.25,
+  "top_k": 5,
+  "llm": [
+   "claude-haiku-4-5-20251001"
+  ]
+ },
+ "variants": {
+  "ast": {
+   "micro": {
+    "precision": 0.959,
+    "recall": 0.749,
+    "f1": 0.841,
+    "tp": 185,
+    "fp": 8,
+    "fn": 62
+   },
+   "per_concept": {
+    "oop": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 39,
+     "fp": 0,
+     "fn": 0,
+     "support": 39
+    },
+    "exceptions": {
+     "precision": 1.0,
+     "recall": 0.833,
+     "f1": 0.909,
+     "tp": 30,
+     "fp": 0,
+     "fn": 6,
+     "support": 36
+    },
+    "filesystem": {
+     "precision": 1.0,
+     "recall": 0.588,
+     "f1": 0.741,
+     "tp": 10,
+     "fp": 0,
+     "fn": 7,
+     "support": 17
+    },
+    "async": {
+     "precision": 1.0,
+     "recall": 0.933,
+     "f1": 0.966,
+     "tp": 14,
+     "fp": 0,
+     "fn": 1,
+     "support": 15
+    },
+    "logging": {
+     "precision": 1.0,
+     "recall": 0.333,
+     "f1": 0.5,
+     "tp": 5,
+     "fp": 0,
+     "fn": 10,
+     "support": 15
+    },
+    "decorators": {
+     "precision": 0.929,
+     "recall": 0.929,
+     "f1": 0.929,
+     "tp": 13,
+     "fp": 1,
+     "fn": 1,
+     "support": 14
+    },
+    "dunder": {
+     "precision": 1.0,
+     "recall": 0.889,
+     "f1": 0.941,
+     "tp": 8,
+     "fp": 0,
+     "fn": 1,
+     "support": 9
+    },
+    "sql": {
+     "precision": 0.857,
+     "recall": 0.857,
+     "f1": 0.857,
+     "tp": 6,
+     "fp": 1,
+     "fn": 1,
+     "support": 7
+    },
+    "higher-order": {
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.667,
+     "tp": 3,
+     "fp": 0,
+     "fn": 3,
+     "support": 6
+    },
+    "context-managers": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 6,
+     "fp": 0,
+     "fn": 0,
+     "support": 6
+    },
+    "web-framework": {
+     "precision": 1.0,
+     "recall": 0.667,
+     "f1": 0.8,
+     "tp": 4,
+     "fp": 0,
+     "fn": 2,
+     "support": 6
+    },
+    "http-client": {
+     "precision": 0.75,
+     "recall": 0.5,
+     "f1": 0.6,
+     "tp": 3,
+     "fp": 1,
+     "fn": 3,
+     "support": 6
+    },
+    "json": {
+     "precision": 1.0,
+     "recall": 0.6,
+     "f1": 0.75,
+     "tp": 3,
+     "fp": 0,
+     "fn": 2,
+     "support": 5
+    },
+    "validation": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 5,
+     "support": 5
+    },
+    "sorting": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "support": 4
+    },
+    "numeric": {
+     "precision": 1.0,
+     "recall": 0.75,
+     "f1": 0.857,
+     "tp": 3,
+     "fp": 0,
+     "fn": 1,
+     "support": 4
+    },
+    "cli": {
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "tp": 1,
+     "fp": 0,
+     "fn": 3,
+     "support": 4
+    },
+    "inheritance": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "support": 4
+    },
+    "env-config": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "support": 4
+    },
+    "typing": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 3,
+     "support": 3
+    },
+    "closures": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "support": 3
+    },
+    "subprocess": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "support": 3
+    },
+    "comprehensions": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "support": 3
+    },
+    "serialization": {
+     "precision": 1.0,
+     "recall": 0.667,
+     "f1": 0.8,
+     "tp": 2,
+     "fp": 0,
+     "fn": 1,
+     "support": 3
+    },
+    "encoding": {
+     "precision": 1.0,
+     "recall": 0.333,
+     "f1": 0.5,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2,
+     "support": 3
+    },
+    "metaprogramming": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "support": 3
+    },
+    "recursion": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "support": 2
+    },
+    "secrets-handling": {
+     "precision": 0.5,
+     "recall": 0.5,
+     "f1": 0.5,
+     "tp": 1,
+     "fp": 1,
+     "fn": 1,
+     "support": 2
+    },
+    "llm-api": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2,
+     "support": 2
+    },
+    "caching": {
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.667,
+     "tp": 1,
+     "fp": 0,
+     "fn": 1,
+     "support": 2
+    },
+    "ml": {
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.667,
+     "tp": 1,
+     "fp": 0,
+     "fn": 1,
+     "support": 2
+    },
+    "git": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 1,
+     "fn": 1,
+     "support": 1
+    },
+    "atomic-writes": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 1,
+     "support": 1
+    },
+    "hashing": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "dynamic-code": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "introspection": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "oauth": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 1,
+     "support": 1
+    },
+    "mocking": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 1,
+     "support": 1
+    },
+    "regex": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "orm": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 1,
+     "support": 1
+    },
+    "properties": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "locks": {
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "tp": 0,
+     "fp": 1,
+     "fn": 0,
+     "support": 0
+    },
+    "datetime": {
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "tp": 0,
+     "fp": 2,
+     "fn": 0,
+     "support": 0
+    }
+   }
+  },
+  "ast+minilm(top1>=0.35)": {
+   "micro": {
+    "precision": 0.919,
+    "recall": 0.781,
+    "f1": 0.845,
+    "tp": 193,
+    "fp": 17,
+    "fn": 54
+   },
+   "per_concept": {
+    "oop": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 39,
+     "fp": 0,
+     "fn": 0,
+     "support": 39
+    },
+    "exceptions": {
+     "precision": 0.969,
+     "recall": 0.861,
+     "f1": 0.912,
+     "tp": 31,
+     "fp": 1,
+     "fn": 5,
+     "support": 36
+    },
+    "filesystem": {
+     "precision": 1.0,
+     "recall": 0.588,
+     "f1": 0.741,
+     "tp": 10,
+     "fp": 0,
+     "fn": 7,
+     "support": 17
+    },
+    "async": {
+     "precision": 1.0,
+     "recall": 0.933,
+     "f1": 0.966,
+     "tp": 14,
+     "fp": 0,
+     "fn": 1,
+     "support": 15
+    },
+    "logging": {
+     "precision": 0.857,
+     "recall": 0.4,
+     "f1": 0.545,
+     "tp": 6,
+     "fp": 1,
+     "fn": 9,
+     "support": 15
+    },
+    "decorators": {
+     "precision": 0.929,
+     "recall": 0.929,
+     "f1": 0.929,
+     "tp": 13,
+     "fp": 1,
+     "fn": 1,
+     "support": 14
+    },
+    "dunder": {
+     "precision": 1.0,
+     "recall": 0.889,
+     "f1": 0.941,
+     "tp": 8,
+     "fp": 0,
+     "fn": 1,
+     "support": 9
+    },
+    "sql": {
+     "precision": 0.857,
+     "recall": 0.857,
+     "f1": 0.857,
+     "tp": 6,
+     "fp": 1,
+     "fn": 1,
+     "support": 7
+    },
+    "higher-order": {
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.667,
+     "tp": 3,
+     "fp": 0,
+     "fn": 3,
+     "support": 6
+    },
+    "context-managers": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 6,
+     "fp": 0,
+     "fn": 0,
+     "support": 6
+    },
+    "web-framework": {
+     "precision": 1.0,
+     "recall": 0.667,
+     "f1": 0.8,
+     "tp": 4,
+     "fp": 0,
+     "fn": 2,
+     "support": 6
+    },
+    "http-client": {
+     "precision": 0.75,
+     "recall": 0.5,
+     "f1": 0.6,
+     "tp": 3,
+     "fp": 1,
+     "fn": 3,
+     "support": 6
+    },
+    "json": {
+     "precision": 0.75,
+     "recall": 0.6,
+     "f1": 0.667,
+     "tp": 3,
+     "fp": 1,
+     "fn": 2,
+     "support": 5
+    },
+    "validation": {
+     "precision": 1.0,
+     "recall": 0.4,
+     "f1": 0.571,
+     "tp": 2,
+     "fp": 0,
+     "fn": 3,
+     "support": 5
+    },
+    "sorting": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "support": 4
+    },
+    "numeric": {
+     "precision": 1.0,
+     "recall": 0.75,
+     "f1": 0.857,
+     "tp": 3,
+     "fp": 0,
+     "fn": 1,
+     "support": 4
+    },
+    "cli": {
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "tp": 1,
+     "fp": 0,
+     "fn": 3,
+     "support": 4
+    },
+    "inheritance": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "support": 4
+    },
+    "env-config": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "support": 4
+    },
+    "typing": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 3,
+     "support": 3
+    },
+    "closures": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "support": 3
+    },
+    "subprocess": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "support": 3
+    },
+    "comprehensions": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "support": 3
+    },
+    "serialization": {
+     "precision": 1.0,
+     "recall": 0.667,
+     "f1": 0.8,
+     "tp": 2,
+     "fp": 0,
+     "fn": 1,
+     "support": 3
+    },
+    "encoding": {
+     "precision": 1.0,
+     "recall": 0.333,
+     "f1": 0.5,
+     "tp": 1,
+     "fp": 0,
+     "fn": 2,
+     "support": 3
+    },
+    "metaprogramming": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "support": 3
+    },
+    "recursion": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "support": 2
+    },
+    "secrets-handling": {
+     "precision": 0.667,
+     "recall": 1.0,
+     "f1": 0.8,
+     "tp": 2,
+     "fp": 1,
+     "fn": 0,
+     "support": 2
+    },
+    "llm-api": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 1,
+     "fn": 2,
+     "support": 2
+    },
+    "caching": {
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.667,
+     "tp": 1,
+     "fp": 0,
+     "fn": 1,
+     "support": 2
+    },
+    "ml": {
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.667,
+     "tp": 1,
+     "fp": 0,
+     "fn": 1,
+     "support": 2
+    },
+    "git": {
+     "precision": 0.5,
+     "recall": 1.0,
+     "f1": 0.667,
+     "tp": 1,
+     "fp": 1,
+     "fn": 0,
+     "support": 1
+    },
+    "atomic-writes": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "hashing": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "dynamic-code": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "introspection": {
+     "precision": 0.5,
+     "recall": 1.0,
+     "f1": 0.667,
+     "tp": 1,
+     "fp": 1,
+     "fn": 0,
+     "support": 1
+    },
+    "oauth": {
+     "precision": 0.5,
+     "recall": 1.0,
+     "f1": 0.667,
+     "tp": 1,
+     "fp": 1,
+     "fn": 0,
+     "support": 1
+    },
+    "mocking": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 1,
+     "support": 1
+    },
+    "regex": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "orm": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 1,
+     "support": 1
+    },
+    "properties": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "locks": {
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "tp": 0,
+     "fp": 1,
+     "fn": 0,
+     "support": 0
+    },
+    "testing": {
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "tp": 0,
+     "fp": 1,
+     "fn": 0,
+     "support": 0
+    },
+    "jwt": {
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "tp": 0,
+     "fp": 1,
+     "fn": 0,
+     "support": 0
+    },
+    "browser": {
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "tp": 0,
+     "fp": 1,
+     "fn": 0,
+     "support": 0
+    },
+    "datetime": {
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "tp": 0,
+     "fp": 2,
+     "fn": 0,
+     "support": 0
+    }
+   }
+  },
+  "ast+minilm+llm": {
+   "micro": {
+    "precision": 0.937,
+    "recall": 0.846,
+    "f1": 0.889,
+    "tp": 209,
+    "fp": 14,
+    "fn": 38
+   },
+   "per_concept": {
+    "oop": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 39,
+     "fp": 0,
+     "fn": 0,
+     "support": 39
+    },
+    "exceptions": {
+     "precision": 1.0,
+     "recall": 0.889,
+     "f1": 0.941,
+     "tp": 32,
+     "fp": 0,
+     "fn": 4,
+     "support": 36
+    },
+    "filesystem": {
+     "precision": 1.0,
+     "recall": 0.765,
+     "f1": 0.867,
+     "tp": 13,
+     "fp": 0,
+     "fn": 4,
+     "support": 17
+    },
+    "async": {
+     "precision": 1.0,
+     "recall": 0.933,
+     "f1": 0.966,
+     "tp": 14,
+     "fp": 0,
+     "fn": 1,
+     "support": 15
+    },
+    "logging": {
+     "precision": 1.0,
+     "recall": 0.533,
+     "f1": 0.696,
+     "tp": 8,
+     "fp": 0,
+     "fn": 7,
+     "support": 15
+    },
+    "decorators": {
+     "precision": 0.929,
+     "recall": 0.929,
+     "f1": 0.929,
+     "tp": 13,
+     "fp": 1,
+     "fn": 1,
+     "support": 14
+    },
+    "dunder": {
+     "precision": 1.0,
+     "recall": 0.889,
+     "f1": 0.941,
+     "tp": 8,
+     "fp": 0,
+     "fn": 1,
+     "support": 9
+    },
+    "sql": {
+     "precision": 0.875,
+     "recall": 1.0,
+     "f1": 0.933,
+     "tp": 7,
+     "fp": 1,
+     "fn": 0,
+     "support": 7
+    },
+    "higher-order": {
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.667,
+     "tp": 3,
+     "fp": 0,
+     "fn": 3,
+     "support": 6
+    },
+    "context-managers": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 6,
+     "fp": 0,
+     "fn": 0,
+     "support": 6
+    },
+    "web-framework": {
+     "precision": 1.0,
+     "recall": 0.667,
+     "f1": 0.8,
+     "tp": 4,
+     "fp": 0,
+     "fn": 2,
+     "support": 6
+    },
+    "http-client": {
+     "precision": 0.75,
+     "recall": 0.5,
+     "f1": 0.6,
+     "tp": 3,
+     "fp": 1,
+     "fn": 3,
+     "support": 6
+    },
+    "json": {
+     "precision": 1.0,
+     "recall": 0.8,
+     "f1": 0.889,
+     "tp": 4,
+     "fp": 0,
+     "fn": 1,
+     "support": 5
+    },
+    "validation": {
+     "precision": 1.0,
+     "recall": 0.6,
+     "f1": 0.75,
+     "tp": 3,
+     "fp": 0,
+     "fn": 2,
+     "support": 5
+    },
+    "sorting": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "support": 4
+    },
+    "numeric": {
+     "precision": 1.0,
+     "recall": 0.75,
+     "f1": 0.857,
+     "tp": 3,
+     "fp": 0,
+     "fn": 1,
+     "support": 4
+    },
+    "cli": {
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.667,
+     "tp": 2,
+     "fp": 0,
+     "fn": 2,
+     "support": 4
+    },
+    "inheritance": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "support": 4
+    },
+    "env-config": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "support": 4
+    },
+    "typing": {
+     "precision": 0.5,
+     "recall": 1.0,
+     "f1": 0.667,
+     "tp": 3,
+     "fp": 3,
+     "fn": 0,
+     "support": 3
+    },
+    "closures": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "support": 3
+    },
+    "subprocess": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "support": 3
+    },
+    "comprehensions": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "support": 3
+    },
+    "serialization": {
+     "precision": 0.667,
+     "recall": 0.667,
+     "f1": 0.667,
+     "tp": 2,
+     "fp": 1,
+     "fn": 1,
+     "support": 3
+    },
+    "encoding": {
+     "precision": 1.0,
+     "recall": 0.667,
+     "f1": 0.8,
+     "tp": 2,
+     "fp": 0,
+     "fn": 1,
+     "support": 3
+    },
+    "metaprogramming": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "support": 3
+    },
+    "recursion": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "support": 2
+    },
+    "secrets-handling": {
+     "precision": 0.667,
+     "recall": 1.0,
+     "f1": 0.8,
+     "tp": 2,
+     "fp": 1,
+     "fn": 0,
+     "support": 2
+    },
+    "llm-api": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2,
+     "support": 2
+    },
+    "caching": {
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.667,
+     "tp": 1,
+     "fp": 0,
+     "fn": 1,
+     "support": 2
+    },
+    "ml": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "support": 2
+    },
+    "git": {
+     "precision": 0.5,
+     "recall": 1.0,
+     "f1": 0.667,
+     "tp": 1,
+     "fp": 1,
+     "fn": 0,
+     "support": 1
+    },
+    "atomic-writes": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "hashing": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "dynamic-code": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "introspection": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "oauth": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "mocking": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "regex": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "orm": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 1,
+     "support": 1
+    },
+    "properties": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "support": 1
+    },
+    "locks": {
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "tp": 0,
+     "fp": 1,
+     "fn": 0,
+     "support": 0
+    },
+    "enums": {
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "tp": 0,
+     "fp": 1,
+     "fn": 0,
+     "support": 0
+    },
+    "datetime": {
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "tp": 0,
+     "fp": 3,
+     "fn": 0,
+     "support": 0
+    }
+   }
+  }
+ }
+}

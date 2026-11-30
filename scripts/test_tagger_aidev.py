@@ -37,6 +37,9 @@ CACHE = ROOT / ".cache" / "aidev"
 SAMPLE = CACHE / "sample.jsonl"          # code (not committed)
 PRED = CACHE / "predictions.json"
 LABELS = ROOT / "results" / "tagger_aidev_labels.jsonl"   # hand labels (committed)
+# Labels written by Claude (Opus 5.5) reading each function blind to the tagger's output.
+# Kept apart from hand labels and always reported as Claude labels.
+CLAUDE_LABELS = ROOT / "results" / "tagger_aidev_labels_claude.jsonl"
 IDS = ROOT / "results" / "tagger_aidev_sample.json"        # which functions (committed)
 OUT = ROOT / "results" / "test_tagger.json"
 REPO = "datasets/hao-li/AIDev"
@@ -230,7 +233,8 @@ def prf(tp: int, fp: int, fn: int) -> dict:
 
 
 def cmd_score(a) -> None:
-    labels = {x["uid"]: set(x["concepts"]) for x in jl_read(LABELS)}
+    src = CLAUDE_LABELS if a.claude else LABELS
+    labels = {x["uid"]: set(x["concepts"]) for x in jl_read(src)}
     pred = json.loads(PRED.read_text(encoding="utf-8"))["functions"]
     uids = [u for u in labels if u in pred and pred[u].get("llm") is not None]
     if not uids:
@@ -241,8 +245,15 @@ def cmd_score(a) -> None:
         f"ast+minilm(top1>={a.tau})": lambda p: set(p["ast"]) | {c["id"] for c in p["candidates"][:1] if c["score"] >= a.tau},
         "ast+minilm+llm": lambda p: set(p["ast"]) | set(p["llm"]),
     }
+    pm = json.loads(PRED.read_text(encoding="utf-8"))
+    llm_models = sorted({v.get("llm_model") for v in pred.values() if v.get("llm_model")})
     out = {"n_functions": len(uids), "n_labels": sum(len(labels[u]) for u in uids),
-           "labelled_by": a.labeller, "variants": {}}
+           "labelled_by": ("Claude Opus 5.5, reading each function blind to the tagger output (not hand labels)"
+                           if a.claude else "hand labels"),
+           "labels_file": src.relative_to(ROOT).as_posix(),
+           "tagger": {"embeddings": pm.get("embed_model"), "candidate_min": pm.get("candidate_min"),
+                      "top_k": pm.get("top_k"), "llm": llm_models},
+           "variants": {}}
     for name, fn in variants.items():
         per: dict[str, list[int]] = {}
         TP = FP = FN = 0
@@ -262,11 +273,12 @@ def cmd_score(a) -> None:
         out["variants"][name] = {"micro": prf(TP, FP, FN),
                                  "per_concept": {c: {**prf(*v), "support": v[0] + v[2]}
                                                  for c, v in sorted(per.items(), key=lambda kv: -(kv[1][0] + kv[1][2]))}}
-    OUT.write_text(json.dumps(out, indent=1), encoding="utf-8")
+    out_path = OUT.with_name("test_tagger_claude_labels.json") if a.claude else OUT
+    out_path.write_text(json.dumps(out, indent=1), encoding="utf-8")
     for name, v in out["variants"].items():
         m = v["micro"]
         print(f"{name:28} precision {m['precision']}  recall {m['recall']}  F1 {m['f1']}")
-    print(f"{len(uids)} hand-labelled functions, {out['n_labels']} labels; wrote {OUT}")
+    print(f"{len(uids)} functions, {out['n_labels']} labels ({out['labelled_by']}); wrote {out_path}")
 
 
 def main() -> None:
@@ -283,7 +295,7 @@ def main() -> None:
     p.add_argument("--no-llm", action="store_true")
     p = sub.add_parser("score")
     p.add_argument("--tau", type=float, default=0.35)
-    p.add_argument("--labeller", default="hand labels")
+    p.add_argument("--claude", action="store_true", help="score against the Claude labels, not hand labels")
     a = ap.parse_args()
     {"sample": cmd_sample, "label": cmd_label, "predict": cmd_predict, "score": cmd_score}[a.cmd](a)
 
