@@ -35,7 +35,33 @@
   .col.on { border-top-color: var(--amber); }
   .col h3 { margin-bottom: 12px; }
   .tag { display:inline-block; font-size: 20px; color: var(--dim); letter-spacing:.04em; margin-bottom: 10px; }
+  /* On screen: every slide is scaled to fit the window (16:9, letterboxed), one slide per screen. Print/PDF is untouched. */
+  @media screen {
+    html { background: #000; scroll-snap-type: y mandatory; }
+    body { background: #000; display: flex; flex-direction: column; align-items: center; row-gap: var(--gap, 0px); padding: calc(var(--gap, 0px) / 2) 0; }
+    .slide { zoom: var(--s, 1); flex: none; scroll-snap-align: center; page-break-after: auto; }
+  }
 </style>
+<script>
+  function fitSlides() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    const r = document.documentElement.style;
+    r.setProperty('--s', s);
+    r.setProperty('--gap', Math.max(0, innerHeight - 1080 * s) + 'px');
+  }
+  addEventListener('resize', fitSlides);
+  addEventListener('DOMContentLoaded', fitSlides);
+  addEventListener('keydown', e => {
+    const slides = [...document.querySelectorAll('.slide')];
+    const mid = innerHeight / 2;
+    const cur = slides.findIndex(sl => { const b = sl.getBoundingClientRect(); return b.top <= mid && b.bottom >= mid; });
+    let next = null;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) next = Math.min(slides.length - 1, cur + 1);
+    if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) next = Math.max(0, cur - 1);
+    if (e.key === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    if (next !== null) { e.preventDefault(); slides[next].scrollIntoView({ block: 'center' }); }
+  });
+</script>
 </head>
 <body>
 

@@ -181,10 +181,6 @@ Caveats:
 
 Questions and answer keys come straight from the recorded run, so a check can never be graded wrong by a model. Distractors are real values from other recorded calls, or functions the code demonstrably never calls.
 
-### Tests B and C: not run yet
-
-The PRD also plans Test B (6 to 10 developers answer about 20 questions each, and we predict their held-out answers against a "their own average" baseline) and Test C (a small A/B test of generic versus personalised explanations). Both need real participants, and we have not run them. Every answer the app grades is already logged in `.fog/answers.jsonl` for them.
-
 ## Limits
 
 - Python only. Tracing uses `sys.settrace`, so large runs are capped (5,000 events by default; `--max-events` raises it).
