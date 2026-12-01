@@ -30,3 +30,6 @@ Thumbs.db
 
 # downloaded benchmark data
 .cache/
+
+# local screenshots for the deck
+screenshots/

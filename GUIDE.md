@@ -13,7 +13,7 @@ Fog of War turns your repo into a map, like a strategy game:
 - Tiles you understand are **lit** (amber).
 - The share of code under fog is your **comprehension debt**, shown top right.
 
-To clear fog from a tile, you **predict** what the code does, **watch a replay** of what it really did in a recorded run, and **answer two questions**. Two right answers lift the fog. Meanwhile a **learner model** keeps track of which programming concepts you know, so explanations skip what you know and focus on what you don't.
+To clear fog from a tile, you **watch a replay** of what it really did in a recorded run and **answer 2 to 4 questions** about it (more for harder code). Right answers lift the fog. Meanwhile a **learner model** keeps track of which programming concepts you know, so explanations skip what you know and focus on what you don't.
 
 The one-line pitch: *AI tools tell you what they think your code does. Fog of War shows you what it actually did, then checks you understood.*
 
@@ -44,6 +44,8 @@ Everything runs on your own laptop. The only thing that ever calls an AI model i
 - A tile is fogged when **more than 30%** of its lines are AI-written and you have not cleared it.
 - Clearing is tied to the exact code: if the function changes later, the fog comes back.
 
+**Start here.** The **Start here** drawer in the top bar lists where the program starts: commands (console scripts and `__main__` files), web routes, MCP tools, and functions nothing calls. Pick one and it shows the call tree underneath, with how many functions on that route are still fogged, so you know which one to read first. Each tile's **Where it fits** shows the path from that starting point and the commit that first wrote it. Code: `fogofwar/routes.py`, `web/src/components/Routes.tsx`.
+
 ### 2. Recorded runs and the replay
 
 **What you see.** In a tile's panel, **Replay the run** shows a glowing dot travelling between functions in the order they really ran, carrying the real arguments and return values. You can scrub it like a video.
@@ -58,9 +60,9 @@ Everything runs on your own laptop. The only thing that ever calls an AI model i
 
 **Tested:** 12 explanations, 342 citations checked. 10 of 12 first drafts were already correct, the other 2 were fixed on retry, and **0 unverified claims** reached the reader (`results/test_explainer.json`).
 
-### 4. Clearing fog: predict, then two questions
+### 4. Clearing fog: 2 to 4 questions
 
-**What you see.** **Check my understanding** opens a "Predict first" card ("what does this call return?"), then the replay, then "Check 1 of 2" and "Check 2 of 2". Right answers lift the fog with a ring of light. A wrong answer shows the evidence and the fog stays.
+**What you see.** **Check my understanding** shows how hard the code is ("Simple code · 2 checks to clear", up to 4 for complex code), then questions such as "What does detect_agent give back here?", one at a time. Right answers lift the fog with a ring of light. A wrong answer shows the evidence and the fog stays.
 
 **How it works.** The questions come **straight from the recorded run, with no AI involved**: what a call returned, which branch its arguments took, how many times it called something. The wrong options are real values from other calls. That is why grading is exact. Code: `fogofwar/questions.py`.
 

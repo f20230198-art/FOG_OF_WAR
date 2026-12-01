@@ -1,12 +1,12 @@
 # Fog of War
 
-**See which parts of your codebase you actually understand.** Your repo becomes a map. Code you understand is lit. AI-written code you never understood is under fog. To clear it, you predict what the code does, watch a replay of what it really did in a recorded run, and answer two questions with exact answers. A learner model remembers what you know, so explanations skip it.
+**See which parts of your codebase you actually understand.** Your repo becomes a map. Code you understand is lit. AI-written code you never understood is under fog. To clear it, you watch a replay of what it really did in a recorded run, then answer 2 to 4 questions about it (more for harder code) with exact answers. A learner model remembers what you know, so explanations skip it.
 
 HAH26 · **Track 04: Future of Work** · Team 7DS. How humans keep up with AI teammates. Plain-English tour of every feature: [GUIDE.md](GUIDE.md). Pitch deck: [pitch/fog-of-war.pdf](pitch/fog-of-war.pdf). Demo script: [pitch/DEMO.md](pitch/DEMO.md). Full spec: [FOG_OF_WAR_PRD.md](FOG_OF_WAR_PRD.md).
 
-![Our own repo as a fog map: 95% of it is AI-written code nobody has cleared yet](docs/map.png)
+![Our own repo as a fog map: all of it is AI-written code nobody has cleared yet](docs/map.png)
 
-*That is this repo. We built it with Claude Code, and when we took this screenshot 304 of its 320 functions were under fog.*
+*That is this repo. We built it with Claude Code, and when we took this screenshot all 367 of its functions (4,486 lines) were under fog.*
 
 ## The problem
 
@@ -23,7 +23,8 @@ Developers now ship code faster than they can understand it, and nothing measure
 | **Trace replay** | `fog trace -- pytest` records a real run. The replay moves through the functions that call actually ran, with the real arguments and return values. |
 | **What-if replay** | In a replay, change an argument of the recorded call and run it again. You see what it returns now, which lines ran differently, and whether a re-run with the recorded values reproduced the recording. It works only for functions with plain-value arguments that reach no files, processes, network or database. |
 | **Grounded explanations** | An LLM explains a function from its source and its recorded run. A checker confirms every line number, quoted fragment, trace event and value before you see it. |
-| **Predict, then check** | You predict what a recorded call returned, then answer two questions about it. The answers come from the trace, so grading is exact and uses no LLM. Two right answers lift the fog. |
+| **Check** | You answer questions about a recorded call: 2 for simple code, 3 for medium, 4 for complex. The answers come from the trace, so grading is exact and uses no LLM. Right answers lift the fog. |
+| **Start here** | Lists where the program starts (commands, web routes, MCP tools) and the call tree under each, so you know which fogged function to read first. Each tile shows where it fits on that route and the commit that first wrote it. |
 | **It learns you** | A Bayesian Knowledge Tracing model scores about 60 concepts per developer, and every graded answer updates it. A tile clears only when every concept it uses is also above 0.7. |
 | **You** | **Your profile** draws your concepts as a night sky. Each concept is a star: brightness is how likely you are to know it, size is how much this repo uses it, and the ones above 0.7 glow amber. Concepts are grouped into constellations by area, with what to learn next alongside. |
 | **Any agent, over MCP** | `fog mcp` lets Cursor, Codex and OpenCode report the code they write, so it fogs like Claude's, and read your profile to explain things your way. |
@@ -32,7 +33,7 @@ Developers now ship code faster than they can understand it, and nothing measure
 | **Understanding Receipt** | A PR comment that says how much of the AI code the author and each reviewer cleared with a check, how much they only marked as understood, and which risky functions are still fogged. |
 
 <p>
-<img src="docs/check.png" width="49%" alt="Predict first: what does bkt_step return for this recorded call?">
+<img src="docs/check.png" width="49%" alt="A check question about a recorded call to detect_agent">
 <img src="docs/explain.png" width="49%" alt="An explanation where every step cites the line and the trace event it comes from">
 </p>
 
@@ -193,16 +194,16 @@ The PRD also plans Test B (6 to 10 developers answer about 20 questions each, an
 
 ## Credits
 
-- **Datasets:** [ASSISTments 2009-2010 skill builder](https://sites.google.com/site/assistmentsdata/) (learner-model test). [AIDev](https://huggingface.co/datasets/hao-li/AIDev) (Li et al., 2026; agent-written pull requests, tagger test).
-- **Models:** Claude Opus 5.5 (explanations) and Claude Haiku (tag checks), run through the Claude Code CLI. [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) via [fastembed](https://github.com/qdrant/fastembed) and ONNX Runtime. Optional: Anthropic API, Google Gemini.
-- **Python:** [pyBKT](https://github.com/CAHLR/pyBKT), FastAPI, Uvicorn, python-dotenv, pyarrow and huggingface_hub (test scripts only), pytest.
-- **Web:** Next.js, React, Tailwind CSS, [PixiJS](https://pixijs.com/), [d3-hierarchy](https://github.com/d3/d3-hierarchy), [React Flow](https://reactflow.dev/), [Motion](https://motion.dev/), [Shiki](https://shiki.style/). Fonts: Spectral and Spectral SC, Barlow, JetBrains Mono.
+- **Datasets:** [ASSISTments 2009-2010 skill builder](https://sites.google.com/site/assistmentsdata/) (learner-model test; free for research use, cite Feng, Heffernan & Koedinger, 2009). [AIDev](https://huggingface.co/datasets/hao-li/AIDev) (Li et al., 2026; agent-written pull requests, tagger test; CC BY 4.0).
+- **Models:** Claude Opus 5.5 (explanations) and Claude Haiku (tag checks), run through the Claude Code CLI. [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache-2.0) via [fastembed](https://github.com/qdrant/fastembed) (Apache-2.0) and ONNX Runtime (MIT). Optional APIs: Anthropic API (anthropic SDK, MIT), Google Gemini.
+- **Python:** [pyBKT](https://github.com/CAHLR/pyBKT) (MIT), FastAPI (MIT), Uvicorn (BSD-3-Clause), python-dotenv (BSD-3-Clause), the MCP Python SDK (MIT), pyarrow and huggingface_hub (Apache-2.0; test scripts only), pytest (MIT).
+- **Web:** Next.js, React, Tailwind CSS, [PixiJS](https://pixijs.com/), [React Flow](https://reactflow.dev/), [Motion](https://motion.dev/), [Shiki](https://shiki.style/) (all MIT), [d3-hierarchy](https://github.com/d3/d3-hierarchy) (ISC). Fonts: Spectral and Spectral SC, Barlow, JetBrains Mono (SIL Open Font License 1.1).
 - **Research:** Shen & Tamkin, *How AI Impacts Skill Formation* (Anthropic, 2026). Osmani, *Comprehension Debt* (2026). Corbett & Anderson, *Knowledge Tracing* (1995). Badrinath, Wang & Pardos, *pyBKT* (2021).
 
 ## Team 7DS
 
 - **Srivathsa H Honyal (Vathsa)**: backend (the Python core, learner, tagger, explainer, plugin, MCP server)
-- **Nishvan**: frontend (the web app) and the pitch
+- **Nishvan Anbumani**: frontend (the web app) and the pitch
 
 Built with Claude Code. Every line Claude wrote carries its co-author trailer, which is why this repo shows up as fog on its own map.
 
