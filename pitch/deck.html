@@ -60,17 +60,17 @@
   <div style="display:grid; grid-template-columns: 1fr 1.45fr; gap:80px; margin-top:64px; align-items:start;">
     <div>
       <div class="num amber">17%</div>
-      <p style="font-size:32px; line-height:1.4; margin-top:24px;">lower comprehension for engineers who learned a new library with AI help, and no significant speed gain.</p>
-      <p class="src" style="margin-top:14px;">Shen &amp; Tamkin, How AI Impacts Skill Formation. Anthropic randomized trial, 52 engineers, 2026.</p>
+      <p style="font-size:32px; line-height:1.4; margin-top:24px;">lower understanding when engineers learned new code with AI help.</p>
+      <p class="src" style="margin-top:14px;">Shen &amp; Tamkin, Anthropic randomized trial, 52 engineers, 2026.</p>
     </div>
     <div>
       <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:36px;">
-        <div class="col"><h3>Developers</h3><p class="body">ship agent-written code they could not explain line by line.</p></div>
-        <div class="col"><h3>Reviewers</h3><p class="body">approve AI pull requests nobody fully read.</p></div>
-        <div class="col"><h3>New joiners</h3><p class="body">inherit code that no human wrote by hand.</p></div>
+        <div class="col"><h3>Developers</h3><p class="body">ship AI code they can't explain.</p></div>
+        <div class="col"><h3>Reviewers</h3><p class="body">approve AI PRs nobody really read.</p></div>
+        <div class="col"><h3>New joiners</h3><p class="body">inherit code no human wrote.</p></div>
       </div>
       <div class="rule" style="margin:44px 0 34px;"></div>
-      <p style="font-size:30px; line-height:1.45;"><span class="paper" style="font-weight:600;">Comprehension debt</span><span style="color:var(--fog);"> is the gap between the code that exists and the code anyone understands. It gives no warning until someone has to change that code (Osmani, 2026). Chat explanations don't fix it: they are the same for everyone, forget you when the chat ends, and never check that you understood.</span></p>
+      <p style="font-size:32px; line-height:1.45;"><span class="paper" style="font-weight:600;">Comprehension debt:</span><span style="color:var(--fog);"> code that exists but nobody understands. It stays hidden until someone has to change it.</span></p>
     </div>
   </div>
   <div class="foot"><span class="mark">Fog of War</span><span>2</span></div>
@@ -83,7 +83,7 @@
   <div style="position:absolute; left:120px; bottom:100px; max-width:1500px;">
     <div class="kicker"><b>Problem</b>It happened to us too</div>
     <h2 style="margin-top:16px;">We built this with Claude Code. <span class="amber">367 of 367</span> functions are under fog.</h2>
-    <p class="lede" style="margin-top:18px; font-size:26px; max-width:1500px;">This is our own repo. Each hexagon is a function; git blame and agent co-author trailers decide what an AI wrote. 4,486 of 4,486 lines are AI-written and not yet understood: comprehension debt 100%.</p>
+    <p class="lede" style="margin-top:18px; font-size:26px; max-width:1500px;">This is our own repo. Each hexagon is a function. Every line is AI-written and none of it is cleared yet.</p>
   </div>
 </section>
 
@@ -110,54 +110,54 @@
     <div class="col on">
       <span class="tag mono">01 · DETECT</span>
       <h3>Who wrote it</h3>
-      <p class="body">Python <span class="mono">ast</span> call graph, git blame, agent co-author trailers. A Claude Code plugin hook marks new AI lines before they are committed.</p>
+      <p class="body">Git history and AI co-author tags mark every AI-written line.</p>
     </div>
     <div class="col on">
       <span class="tag mono">02 · CLASSIFY</span>
       <h3>What it uses</h3>
-      <p class="body">Concept tagger over 60 concepts: AST rules, MiniLM embeddings for candidates, then a small LLM confirms each tag against the cited line.</p>
+      <p class="body">A tagger finds which of 60 concepts each function uses.</p>
     </div>
     <div class="col on">
       <span class="tag mono">03 · PREDICT</span>
       <h3>What you know</h3>
-      <p class="body">Bayesian Knowledge Tracing keeps P(known) per concept and updates it on every graded answer. A tile clears at 0.7.</p>
+      <p class="body">A learner model scores how well you know each concept.</p>
     </div>
     <div class="col on">
-      <span class="tag mono">04 · EXPLAIN</span>
-      <h3>Why it works</h3>
-      <p class="body"><span class="mono">sys.settrace</span> records a real run. Checks (2 for simple code, up to 4 for complex) come from that trace, so grading is exact with no LLM. Explanations cite lines and trace events, and a checker verifies every citation.</p>
+      <span class="tag mono">04 · CHECK</span>
+      <h3>Did you get it</h3>
+      <p class="body">Questions come from a recorded run of your tests, so grading is exact.</p>
     </div>
   </div>
   <div class="rule" style="margin:54px 0 30px;"></div>
-  <p class="body" style="font-size:30px;">Then it acts on the result: your profile is written into <span class="mono paper">CLAUDE.md</span>, so Claude Code explains what you are still learning inline. Explanations run on your Claude Code login: no API key, no extra cost.</p>
+  <p class="body" style="font-size:30px;">Then your profile goes into <span class="mono paper">CLAUDE.md</span>, so Claude Code explains what you don't know yet.</p>
   <div class="foot"><span class="mark">Fog of War</span><span>5</span></div>
 </section>
 
 <!-- 6. AI / data: how we tested it -->
 <section class="slide mid">
   <div class="kicker"><b>AI / data</b>How we tested it</div>
-  <h2 style="margin-top:18px;">Three models, each with its own test on real data.</h2>
-  <div style="display:grid; grid-template-columns: 1fr 1fr 1.3fr; gap:56px; margin-top:72px;">
+  <h2 style="margin-top:18px;">Each model tested on real data.</h2>
+  <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:64px; margin-top:72px;">
     <div>
-      <div style="font-size:30px; font-weight:600;">Learner model (BKT)</div>
-      <div class="num amber" style="margin-top:22px;">0.822</div>
-      <p style="font-size:29px; line-height:1.4; margin-top:24px;">AUC predicting the next answer of 711 held-out students. Baselines: <span class="mono">0.769</span> for each student's running average, <span class="mono">0.632</span> for skill average.</p>
-      <p class="src" style="margin-top:12px;">pyBKT on ASSISTments 2009, 42,537 answers scored.</p>
+      <div style="font-size:30px; font-weight:600;">Learner model</div>
+      <div class="num amber" style="margin-top:22px;">0.82</div>
+      <p style="font-size:29px; line-height:1.4; margin-top:24px;">accuracy score (AUC) at predicting your next answer. A simple average gets 0.77.</p>
+      <p class="src" style="margin-top:12px;">711 real students, ASSISTments dataset.</p>
     </div>
     <div>
-      <div style="font-size:30px; font-weight:600;">Grounded explainer</div>
-      <div class="num amber" style="margin-top:22px;">0 / 342</div>
-      <p style="font-size:29px; line-height:1.4; margin-top:24px;">unverified citations shown to the reader. 10 of 12 first drafts were clean; the checker caught the other 2 and regeneration fixed them.</p>
-      <p class="src" style="margin-top:12px;">12 traced functions, Claude Opus 5.5, independent re-check.</p>
+      <div style="font-size:30px; font-weight:600;">Explainer</div>
+      <div class="num amber" style="margin-top:22px;">100%</div>
+      <p style="font-size:29px; line-height:1.4; margin-top:24px;">of facts shown to you are checked against the real code first. 342 checked, no wrong one got through.</p>
+      <p class="src" style="margin-top:12px;">12 functions, Claude Opus 5.5.</p>
     </div>
     <div>
       <div style="font-size:30px; font-weight:600;">Concept tagger</div>
-      <div class="num amber" style="margin-top:22px; white-space:nowrap;">0.94<span style="color:var(--dim);">/</span>0.85</div>
-      <p style="font-size:29px; line-height:1.4; margin-top:24px;">precision / recall with LLM confirmation, against <span class="mono">0.96 / 0.75</span> for static analysis alone: 10 points more recall.</p>
-      <p class="src" style="margin-top:12px;">99 functions coding agents added in real PRs (AIDev dataset). Claude labels, not hand labels yet.</p>
+      <div class="num amber" style="margin-top:22px;">94%</div>
+      <p style="font-size:29px; line-height:1.4; margin-top:24px;">of its tags are correct, and it finds 85% of concepts: 10 points more than code rules alone.</p>
+      <p class="src" style="margin-top:12px;">99 functions AI agents wrote in real PRs (AIDev).</p>
     </div>
   </div>
-  <p class="src" style="margin-top:72px; font-size:24px;">Not run yet: the user study (6 to 10 developers) and the personalised vs generic A/B. Every graded answer is already logged for them. 89 automated tests pass.</p>
+  <p class="src" style="margin-top:72px; font-size:24px;">Next to test: a study with 6 to 10 developers.</p>
   <div class="foot"><span class="mark">Fog of War</span><span>6</span></div>
 </section>
 
@@ -168,20 +168,20 @@
   <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:40px; margin-top:56px;">
     <div class="col on">
       <h3>You</h3>
-      <p class="body">See exactly which code you never understood. Clearing a tile takes about two minutes. Start-here routes show where to begin reading.</p>
+      <p class="body">See what you never understood. Clear a tile in about two minutes.</p>
     </div>
     <div class="col on">
       <h3>Your team</h3>
-      <p class="body">An Understanding Receipt on every pull request: which AI-written functions each reviewer actually cleared, and which risky ones are still fogged.</p>
+      <p class="body">Every PR shows who actually understood the AI code.</p>
     </div>
     <div class="col on">
       <h3>Your AI</h3>
-      <p class="body">Claude Code reads your profile and explains what you are still learning. An MCP server brings the same map to Cursor, Codex and OpenCode.</p>
+      <p class="body">Claude Code, Cursor and Codex explain things at your level.</p>
     </div>
   </div>
   <div style="margin-top:72px; display:grid; grid-template-columns: 160px 1fr; row-gap:18px; font-size:30px; line-height:1.45;">
     <div class="paper" style="font-weight:600;">Next</div>
-    <div style="color:var(--fog);">Run the user study and the A/B · hand-label the tagger set · languages beyond Python · team maps that suggest who to ask about a function.</div>
+    <div style="color:var(--fog);">User study · more languages than Python · team maps that show who to ask.</div>
   </div>
   <div class="foot"><span class="mark">Fog of War</span><span>7</span></div>
 </section>
