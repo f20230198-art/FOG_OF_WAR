@@ -60,7 +60,7 @@ fog receipt [--post]                # Understanding Receipt for the current bran
 claude --plugin-dir ./plugin        # Claude Code with the Fog of War plugin
 ```
 
-Install the plugin from GitHub inside Claude Code: `/plugin marketplace add f20230198-art/FOG_OF_WAR`, then `/plugin install fog-of-war@fog-of-war`. `fog` must be on PATH where Claude Code runs.
+Install the plugin from GitHub inside Claude Code: `/plugin marketplace add f20230198-art/hah26-7ds`, then `/plugin install fog-of-war@fog-of-war`. `fog` must be on PATH where Claude Code runs.
 
 **Explanations without the `claude` CLI.** Copy `.env.example` to `.env` (in this checkout or in the repo you open) and set `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`. `FOG_LLM=gemini` skips the other backends. Keys are read when `fog open` starts, so restart it after changing `.env`.
 

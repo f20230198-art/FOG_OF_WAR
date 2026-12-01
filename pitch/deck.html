@@ -14,11 +14,14 @@
   .slide { width: 1920px; height: 1080px; position: relative; overflow: hidden; padding: 96px 120px; page-break-after: always; break-after: page; display: flex; flex-direction: column; }
   .slide:last-child { page-break-after: auto; }
   .mark { font-family: "Spectral SC", Georgia, serif; font-weight: 600; text-transform: lowercase; letter-spacing: .26em; }
-  .kicker { font-size: 22px; color: var(--fog); letter-spacing: .02em; }
-  .kicker b { color: var(--amber); font-weight: 600; }
+  .kicker { font-size: 26px; color: var(--fog); letter-spacing: .02em; }
+  .kicker b { color: var(--amber); font-weight: 600; margin-right: 10px; }
   h1 { font-size: 76px; font-weight: 600; line-height: 1.06; letter-spacing: -.015em; max-width: 1400px; }
-  h2 { font-size: 58px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; max-width: 1500px; }
+  h2 { font-size: 66px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; max-width: 1500px; }
+  h3 { font-size: 38px; font-weight: 600; }
+  .slide.mid { justify-content: center; padding-bottom: 130px; }
   p.lede { font-size: 30px; line-height: 1.45; color: var(--fog); max-width: 1200px; }
+  .body { font-size: 30px; line-height: 1.45; color: var(--fog); }
   .mono { font-family: "JetBrains Mono", monospace; word-spacing: 0; font-variant-numeric: tabular-nums; }
   .foot { position: absolute; left: 120px; right: 120px; bottom: 44px; display: flex; justify-content: space-between; font-size: 18px; color: var(--dim); }
   .foot .mark { font-size: 15px; color: var(--fog); }
@@ -26,215 +29,174 @@
   .paper { color: var(--paper); }
   .shot { border: 1px solid var(--line); background-repeat: no-repeat; background-color: var(--ink2); }
   .cap { font-size: 20px; color: var(--dim); margin-top: 14px; line-height: 1.4; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
   .rule { height: 1px; background: var(--line); }
-  .num { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; word-spacing: 0; font-size: 92px; font-weight: 500; letter-spacing: -.02em; line-height: 1; }
-  .src { font-size: 17px; color: var(--dim); line-height: 1.45; }
-  table { border-collapse: collapse; }
+  .num { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; word-spacing: 0; font-size: 112px; font-weight: 500; letter-spacing: -.02em; line-height: 1; }
+  .src { font-size: 20px; color: var(--dim); line-height: 1.45; }
+  .col { border-top: 2px solid var(--line); padding-top: 26px; }
+  .col.on { border-top-color: var(--amber); }
+  .col h3 { margin-bottom: 12px; }
+  .tag { display:inline-block; font-size: 20px; color: var(--dim); letter-spacing:.04em; margin-bottom: 10px; }
 </style>
 </head>
 <body>
 
 <!-- 1. Title -->
 <section class="slide" style="justify-content: flex-end; padding-bottom: 150px;">
-  <div class="shot" style="position:absolute; top:0; bottom:0; right:0; width:62%; border:0; background-image:url(img/map.png); background-size:auto 112%; background-position:38% 46%;"></div>
-  <div style="position:absolute; top:0; bottom:0; right:0; width:62%; background: linear-gradient(90deg, rgba(14,17,22,1) 0%, rgba(14,17,22,.6) 22%, rgba(14,17,22,0) 48%);"></div>
+  <div class="shot" style="position:absolute; top:0; bottom:0; right:0; width:64%; border:0; background-image:url(img/map.png); background-size:auto 120%; background-position:30% 50%;"></div>
+  <div style="position:absolute; top:0; bottom:0; right:0; width:64%; background: linear-gradient(90deg, rgba(14,17,22,1) 0%, rgba(14,17,22,.6) 24%, rgba(14,17,22,0) 50%);"></div>
   <div style="position:relative; max-width:900px;">
     <div class="mark" style="font-size:30px; color:var(--paper);">Fog of War</div>
     <h1 style="margin-top:40px;">See which parts of your codebase you actually understand.</h1>
-    <p class="lede" style="margin-top:28px;">Code you understand is lit. AI-written code you never understood is under fog.</p>
-    <div class="kicker" style="margin-top:56px;">HAH26 · Track 04 · Future of Work &nbsp;·&nbsp; Team 7DS: Srivathsa H Honyal, Nishvan</div>
+    <p class="lede" style="margin-top:28px;">Code you understand is lit. AI-written code you never understood is under fog, until you clear it.</p>
+    <div class="kicker" style="margin-top:56px;">HAH26 · Track 04 · Future of Work</div>
+    <div class="kicker" style="margin-top:10px;">Team 7DS: Srivathsa H Honyal (backend) · Nishvan (frontend, pitch)</div>
   </div>
 </section>
 
-<!-- 2. Hook -->
-<section class="slide" style="justify-content:center;">
-  <h1 style="font-size:92px; max-width:1500px;">How much of your own code do you understand?</h1>
-  <p class="lede" style="margin-top:40px;">Hands up if you have shipped code from Claude or Cursor that you could not explain line by line.</p>
-</section>
-
-<!-- 3. Problem -->
-<section class="slide">
-  <div class="kicker">The problem</div>
+<!-- 2. Problem: who is affected and why it matters -->
+<section class="slide mid">
+  <div class="kicker"><b>Problem</b>Who is affected, and why it matters</div>
   <h2 style="margin-top:22px;">AI made us faster at writing code and slower at understanding it.</h2>
-  <div class="grid2" style="margin-top:70px; grid-template-columns: 1fr 1.3fr; align-items:start;">
+  <div style="display:grid; grid-template-columns: 1fr 1.45fr; gap:80px; margin-top:64px; align-items:start;">
     <div>
       <div class="num amber">17%</div>
-      <p style="font-size:28px; line-height:1.4; margin-top:20px;">lower comprehension for engineers learning a library with AI, and no significant speed gain.</p>
+      <p style="font-size:32px; line-height:1.4; margin-top:24px;">lower comprehension for engineers who learned a new library with AI help, and no significant speed gain.</p>
       <p class="src" style="margin-top:14px;">Shen &amp; Tamkin, How AI Impacts Skill Formation. Anthropic randomized trial, 52 engineers, 2026.</p>
     </div>
-    <div style="font-size:28px; line-height:1.45;">
-      <p><span class="paper" style="font-weight:600;">Comprehension debt</span><span style="color:var(--fog);">: the gap between the code that exists and the code any human understands. It gives no warning until someone has to change the code (Osmani, 2026).</span></p>
-      <div class="rule" style="margin:34px 0;"></div>
-      <p style="color:var(--fog);">Today's explanations are the same for everyone, forget you when the chat ends, describe what a model <i>thinks</i> the code does, and never check that you understood.</p>
+    <div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:36px;">
+        <div class="col"><h3>Developers</h3><p class="body">ship agent-written code they could not explain line by line.</p></div>
+        <div class="col"><h3>Reviewers</h3><p class="body">approve AI pull requests nobody fully read.</p></div>
+        <div class="col"><h3>New joiners</h3><p class="body">inherit code that no human wrote by hand.</p></div>
+      </div>
+      <div class="rule" style="margin:44px 0 34px;"></div>
+      <p style="font-size:30px; line-height:1.45;"><span class="paper" style="font-weight:600;">Comprehension debt</span><span style="color:var(--fog);"> is the gap between the code that exists and the code anyone understands. It gives no warning until someone has to change that code (Osmani, 2026). Chat explanations don't fix it: they are the same for everyone, forget you when the chat ends, and never check that you understood.</span></p>
     </div>
   </div>
-  <div class="foot"><span class="mark">Fog of War</span><span>3</span></div>
+  <div class="foot"><span class="mark">Fog of War</span><span>2</span></div>
 </section>
 
-<!-- 4. Demo video (played here; slides 5 to 9 are the same story as stills, in case the video will not play) -->
-<section class="slide" style="justify-content:center;">
-  <div class="kicker">Demo</div>
-  <h1 style="margin-top:22px; font-size:88px;">Watch it work.</h1>
-  <p class="lede" style="margin-top:30px;">Two minutes, on our own repo: Claude writes code and fog rolls in, then I clear it with questions taken from a real recorded run.</p>
+<!-- 3. Problem, proof: our own repo -->
+<section class="slide" style="padding:0;">
+  <div class="shot" style="position:absolute; inset:0; border:0; background-image:url(img/map.png); background-size:cover; background-position:center 30%;"></div>
+  <div style="position:absolute; left:0; right:0; bottom:0; height:470px; background: linear-gradient(0deg, rgba(14,17,22,.98) 34%, rgba(14,17,22,0));"></div>
+  <div style="position:absolute; left:120px; bottom:100px; max-width:1500px;">
+    <div class="kicker"><b>Problem</b>It happened to us too</div>
+    <h2 style="margin-top:16px;">We built this with Claude Code. <span class="amber">367 of 367</span> functions are under fog.</h2>
+    <p class="lede" style="margin-top:18px; font-size:26px; max-width:1500px;">This is our own repo. Each hexagon is a function; git blame and agent co-author trailers decide what an AI wrote. 4,486 of 4,486 lines are AI-written and not yet understood: comprehension debt 100%.</p>
+  </div>
+</section>
+
+<!-- 4. Demo (placeholder: the 2-minute video replaces this screenshot) -->
+<section class="slide" style="padding-top:72px;">
+  <div style="display:flex; justify-content:space-between; align-items:baseline;">
+    <div>
+      <div class="kicker"><b>Demo</b>The working prototype, on our own repo</div>
+      <h2 style="margin-top:14px; font-size:50px;">Fog rolls in. A real recorded run clears it.</h2>
+    </div>
+  </div>
+  <div style="position:relative; margin-top:34px; align-self:center;">
+    <div class="shot" style="width:1424px; height:801px; background-image:url(img/check.png); background-size:100% 100%;"></div>
+    <div style="position:absolute; top:22px; left:22px; background:rgba(14,17,22,.88); border:1px solid var(--amber); color:var(--amber); font-size:20px; padding:8px 16px; letter-spacing:.04em;">2-minute demo video plays here</div>
+  </div>
   <div class="foot"><span class="mark">Fog of War</span><span>4</span></div>
 </section>
 
-<!-- 5. The map -->
-<section class="slide" style="padding:0;">
-  <div class="shot" style="position:absolute; inset:0; border:0; background-image:url(img/map.png); background-size:cover; background-position:center 40%;"></div>
-  <div style="position:absolute; left:0; right:0; bottom:0; height:420px; background: linear-gradient(0deg, rgba(14,17,22,.97) 30%, rgba(14,17,22,0));"></div>
-  <div style="position:absolute; left:120px; bottom:100px; max-width:1400px;">
-    <div class="kicker">The map is our own repo</div>
-    <h2 style="margin-top:16px;">We built this with Claude Code. <span class="amber">304 of 320</span> functions are still under fog.</h2>
-    <p class="lede" style="margin-top:18px; font-size:26px;">Every function is a tile. Git blame and agent co-author trailers decide what an AI wrote. Comprehension debt in this screenshot: 94.9% of lines.</p>
+<!-- 5. AI / data: what it does -->
+<section class="slide mid">
+  <div class="kicker"><b>AI / data</b>What the component does</div>
+  <h2 style="margin-top:18px;">Grounded in a real run, not a model's guess.</h2>
+  <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:34px; margin-top:56px;">
+    <div class="col on">
+      <span class="tag mono">01 · DETECT</span>
+      <h3>Who wrote it</h3>
+      <p class="body">Python <span class="mono">ast</span> call graph, git blame, agent co-author trailers. A Claude Code plugin hook marks new AI lines before they are committed.</p>
+    </div>
+    <div class="col on">
+      <span class="tag mono">02 · CLASSIFY</span>
+      <h3>What it uses</h3>
+      <p class="body">Concept tagger over 60 concepts: AST rules, MiniLM embeddings for candidates, then a small LLM confirms each tag against the cited line.</p>
+    </div>
+    <div class="col on">
+      <span class="tag mono">03 · PREDICT</span>
+      <h3>What you know</h3>
+      <p class="body">Bayesian Knowledge Tracing keeps P(known) per concept and updates it on every graded answer. A tile clears at 0.7.</p>
+    </div>
+    <div class="col on">
+      <span class="tag mono">04 · EXPLAIN</span>
+      <h3>Why it works</h3>
+      <p class="body"><span class="mono">sys.settrace</span> records a real run. Checks (2 for simple code, up to 4 for complex) come from that trace, so grading is exact with no LLM. Explanations cite lines and trace events, and a checker verifies every citation.</p>
+    </div>
   </div>
+  <div class="rule" style="margin:54px 0 30px;"></div>
+  <p class="body" style="font-size:30px;">Then it acts on the result: your profile is written into <span class="mono paper">CLAUDE.md</span>, so Claude Code explains what you are still learning inline. Explanations run on your Claude Code login: no API key, no extra cost.</p>
+  <div class="foot"><span class="mark">Fog of War</span><span>5</span></div>
 </section>
 
-<!-- 6. Fog rolls in -->
-<section class="slide">
-  <div class="kicker">Every AI change rolls fog in</div>
-  <div class="grid2" style="margin-top:36px; grid-template-columns: 1fr 1.15fr; gap:72px; flex:1;">
+<!-- 6. AI / data: how we tested it -->
+<section class="slide mid">
+  <div class="kicker"><b>AI / data</b>How we tested it</div>
+  <h2 style="margin-top:18px;">Three models, each with its own test on real data.</h2>
+  <div style="display:grid; grid-template-columns: 1fr 1fr 1.3fr; gap:56px; margin-top:72px;">
     <div>
-      <h2>Claude writes a function. Seconds later it is under fog.</h2>
-      <p class="lede" style="margin-top:30px; font-size:27px;">A Claude Code plugin hook records the lines Claude wrote and rebuilds the map in the background. Fog rolls over the new tile before anything is committed. Your own edits stay lit.</p>
-      <div class="mono" style="margin-top:44px; font-size:22px; line-height:1.9; color:var(--fog);">
-        <div><span class="dim" style="color:var(--dim);">$</span> claude --plugin-dir ./plugin</div>
-        <div><span style="color:var(--dim);">&gt;</span> <span class="paper">add parity(n) to app.py</span></div>
-        <div><span style="color:var(--dim);">#</span> debt <span class="paper">0.0%</span> → <span class="amber">50.0%</span>, 8 s later</div>
-      </div>
+      <div style="font-size:30px; font-weight:600;">Learner model (BKT)</div>
+      <div class="num amber" style="margin-top:22px;">0.822</div>
+      <p style="font-size:29px; line-height:1.4; margin-top:24px;">AUC predicting the next answer of 711 held-out students. Baselines: <span class="mono">0.769</span> for each student's running average, <span class="mono">0.632</span> for skill average.</p>
+      <p class="src" style="margin-top:12px;">pyBKT on ASSISTments 2009, 42,537 answers scored.</p>
     </div>
     <div>
-      <div class="shot" style="height:640px; background-image:url(img/rollin.png); background-size:150%; background-position:50% 48%;"></div>
-      <div class="cap">Measured end to end in a scratch repo: real Claude Code edit, hook, rebuild, live map.</div>
+      <div style="font-size:30px; font-weight:600;">Grounded explainer</div>
+      <div class="num amber" style="margin-top:22px;">0 / 342</div>
+      <p style="font-size:29px; line-height:1.4; margin-top:24px;">unverified citations shown to the reader. 10 of 12 first drafts were clean; the checker caught the other 2 and regeneration fixed them.</p>
+      <p class="src" style="margin-top:12px;">12 traced functions, Claude Opus 5.5, independent re-check.</p>
+    </div>
+    <div>
+      <div style="font-size:30px; font-weight:600;">Concept tagger</div>
+      <div class="num amber" style="margin-top:22px; white-space:nowrap;">0.94<span style="color:var(--dim);">/</span>0.85</div>
+      <p style="font-size:29px; line-height:1.4; margin-top:24px;">precision / recall with LLM confirmation, against <span class="mono">0.96 / 0.75</span> for static analysis alone: 10 points more recall.</p>
+      <p class="src" style="margin-top:12px;">99 functions coding agents added in real PRs (AIDev dataset). Claude labels, not hand labels yet.</p>
     </div>
   </div>
+  <p class="src" style="margin-top:72px; font-size:24px;">Not run yet: the user study (6 to 10 developers) and the personalised vs generic A/B. Every graded answer is already logged for them. 89 automated tests pass.</p>
   <div class="foot"><span class="mark">Fog of War</span><span>6</span></div>
 </section>
 
-<!-- 7. Clear it -->
-<section class="slide">
-  <div class="kicker">Clearing fog takes about two minutes per tile</div>
-  <h2 style="margin-top:18px; font-size:52px;">Predict. Watch what really happened. Answer two questions.</h2>
-  <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:36px; margin-top:44px;">
-    <div>
-      <div class="shot" style="height:560px; background-image:url(img/check.png); background-size:285%; background-position:99% 26%;"></div>
-      <div class="cap"><span class="paper">1. Predict first.</span> What did <span class="mono">bkt_step</span> return in a real recorded call?</div>
+<!-- 7. Impact: who benefits, what next -->
+<section class="slide mid">
+  <div class="kicker"><b>Impact</b>Who benefits, and what we build next</div>
+  <h2 style="margin-top:18px;">Every developer using AI has this debt. Now you can see it, and pay it down.</h2>
+  <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:40px; margin-top:56px;">
+    <div class="col on">
+      <h3>You</h3>
+      <p class="body">See exactly which code you never understood. Clearing a tile takes about two minutes. Start-here routes show where to begin reading.</p>
     </div>
-    <div>
-      <div class="shot" style="height:560px; background-image:url(img/replay.png); background-size:330%; background-position:31% 62%;"></div>
-      <div class="cap"><span class="paper">2. Replay the run.</span> The real call path, with real arguments and return values.</div>
+    <div class="col on">
+      <h3>Your team</h3>
+      <p class="body">An Understanding Receipt on every pull request: which AI-written functions each reviewer actually cleared, and which risky ones are still fogged.</p>
     </div>
-    <div>
-      <div class="shot" style="height:560px; background-image:url(img/explain.png); background-size:285%; background-position:99% 40%;"></div>
-      <div class="cap"><span class="paper">3. An explanation for you.</span> Every step cites the line and the trace event it comes from.</div>
+    <div class="col on">
+      <h3>Your AI</h3>
+      <p class="body">Claude Code reads your profile and explains what you are still learning. An MCP server brings the same map to Cursor, Codex and OpenCode.</p>
     </div>
   </div>
-  <p style="font-size:24px; color:var(--fog); margin-top:30px;">Answers come straight from the trace, so grading is exact and uses no LLM. Two right answers dissolve the fog and the debt meter ticks down.</p>
+  <div style="margin-top:72px; display:grid; grid-template-columns: 160px 1fr; row-gap:18px; font-size:30px; line-height:1.45;">
+    <div class="paper" style="font-weight:600;">Next</div>
+    <div style="color:var(--fog);">Run the user study and the A/B · hand-label the tagger set · languages beyond Python · team maps that suggest who to ask about a function.</div>
+  </div>
   <div class="foot"><span class="mark">Fog of War</span><span>7</span></div>
 </section>
 
-<!-- 8. It learns you -->
-<section class="slide">
-  <div class="kicker">It learns you, then teaches your AI</div>
-  <div class="grid2" style="margin-top:36px; grid-template-columns: 1fr 1.1fr; gap:72px;">
-    <div>
-      <h2>A knowledge-tracing model scores 60 concepts for you.</h2>
-      <p class="lede" style="margin-top:28px; font-size:27px;">Every graded answer updates P(known) per concept with Bayesian Knowledge Tracing. A tile clears only when its questions are right <i>and</i> every concept it uses is above 0.7.</p>
-      <p class="lede" style="margin-top:28px; font-size:27px;">Then it writes your profile into <span class="mono paper" style="font-size:24px;">CLAUDE.md</span>, so Claude Code explains what you are still learning inline and leaves one small <span class="mono paper" style="font-size:24px;">TODO(human)</span> for you.</p>
-    </div>
-    <div>
-      <div class="shot" style="height:700px; background-image:url(img/claude-md.png); background-size:170%; background-position:50% 30%;"></div>
-    </div>
-  </div>
-  <div class="foot"><span class="mark">Fog of War</span><span>8</span></div>
-</section>
-
-<!-- 9. Receipt -->
-<section class="slide">
-  <div class="kicker">Understanding Receipt on every PR</div>
-  <h2 style="margin-top:18px;">Did anyone actually understand this PR, or rubber-stamp it?</h2>
-  <div style="margin-top:46px; border:1px solid var(--line); background:var(--ink2); padding:40px 48px; max-width:1500px;">
-    <div style="font-size:30px; font-weight:600;">Understanding Receipt</div>
-    <p style="font-size:22px; color:var(--fog); margin-top:14px; line-height:1.45;">This PR changes 138 Python functions; 138 of them are more than 30% AI-written (1801 lines).</p>
-    <table style="margin-top:26px; width:100%; font-size:22px;">
-      <tr style="color:var(--dim); text-align:left;">
-        <th style="font-weight:500; padding:10px 16px 10px 0; border-bottom:1px solid var(--line);"></th>
-        <th style="font-weight:500; padding:10px 16px; border-bottom:1px solid var(--line);">Cleared with a check</th>
-        <th style="font-weight:500; padding:10px 16px; border-bottom:1px solid var(--line);">Marked understood, no check</th>
-        <th style="font-weight:500; padding:10px 16px; border-bottom:1px solid var(--line);">Still fogged</th>
-        <th style="font-weight:500; padding:10px 16px; border-bottom:1px solid var(--line);">Risky and fogged</th>
-      </tr>
-      <tr>
-        <td style="padding:14px 16px 14px 0;">author</td>
-        <td class="mono" style="padding:14px 16px;">0% (0 of 138 functions)</td>
-        <td class="mono" style="padding:14px 16px;">0</td>
-        <td class="mono" style="padding:14px 16px;">138</td>
-        <td class="mono amber" style="padding:14px 16px;">2</td>
-      </tr>
-    </table>
-    <p class="mono" style="font-size:19px; color:var(--fog); margin-top:24px;">Still fogged: fingerprint in fogofwar/edits.py line 27, risky (hashing) · cache_key in fogofwar/tagger.py line 196, risky (hashing) · …</p>
-  </div>
-  <p style="font-size:22px; color:var(--dim); margin-top:22px;">Real output of <span class="mono">fog receipt</span> for the last day of commits on this repo. Each reviewer posts their own row from their own machine via <span class="mono">gh</span>.</p>
-  <div class="foot"><span class="mark">Fog of War</span><span>9</span></div>
-</section>
-
-<!-- 10. AI, tested -->
-<section class="slide">
-  <div class="kicker">The AI, and how we tested it</div>
-  <h2 style="margin-top:18px;">Not a chatbot. Three models, each with its own test.</h2>
-  <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:56px; margin-top:64px;">
-    <div>
-      <div class="kicker paper" style="font-weight:600; color:var(--paper);">Learner model (BKT)</div>
-      <div class="num amber" style="margin-top:22px;">0.822</div>
-      <p style="font-size:24px; line-height:1.4; margin-top:16px;">next-answer AUC on 711 held-out students, vs <span class="mono">0.769</span> for each student's own running average.</p>
-      <p class="src" style="margin-top:14px;">pyBKT on ASSISTments 2009, 42,537 answers scored.</p>
-    </div>
-    <div>
-      <div class="kicker paper" style="font-weight:600; color:var(--paper);">Grounded explainer</div>
-      <div class="num amber" style="margin-top:22px;">0</div>
-      <p style="font-size:24px; line-height:1.4; margin-top:16px;">unverified claims shipped out of <span class="mono">342</span> citations checked. 2 of 12 first drafts had bad line references; both were fixed on regeneration.</p>
-      <p class="src" style="margin-top:14px;">12 traced functions, Claude Opus 5.5, independent re-check.</p>
-    </div>
-    <div>
-      <div class="kicker paper" style="font-weight:600; color:var(--paper);">Concept tagger</div>
-      <div class="num amber" style="margin-top:22px; white-space:nowrap;">0.94<span style="color:var(--dim); font-size:60px;"> / </span>0.85</div>
-      <p style="font-size:24px; line-height:1.4; margin-top:16px;">precision / recall with LLM confirmation, vs <span class="mono">0.96 / 0.75</span> for static analysis alone.</p>
-      <p class="src" style="margin-top:14px;">99 functions coding agents added in real PRs (AIDev). Claude labels, not hand labels yet.</p>
-    </div>
-  </div>
-  <p class="src" style="margin-top:56px; font-size:19px;">Not run yet: the user study (6 to 10 developers) and the personalised vs generic A/B. Every graded answer is logged for them.</p>
-  <div class="foot"><span class="mark">Fog of War</span><span>10</span></div>
-</section>
-
-<!-- 11. How it works -->
-<section class="slide">
-  <div class="kicker">How it works, all on your machine</div>
-  <h2 style="margin-top:18px;">Grounded in a real run, not a model's guess.</h2>
-  <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:28px; margin-top:70px; font-size:23px; line-height:1.4;">
-    <div style="border-top:2px solid var(--amber); padding-top:22px;"><div class="paper" style="font-weight:600;">Scan</div><p style="color:var(--fog); margin-top:10px;"><span class="mono" style="font-size:20px;">ast</span> call graph, git blame, agent co-author trailers.</p></div>
-    <div style="border-top:2px solid var(--line); padding-top:22px;"><div class="paper" style="font-weight:600;">Trace</div><p style="color:var(--fog); margin-top:10px;"><span class="mono" style="font-size:20px;">sys.settrace</span> on your own tests. Every file is hashed, so runs never go stale.</p></div>
-    <div style="border-top:2px solid var(--line); padding-top:22px;"><div class="paper" style="font-weight:600;">Learn</div><p style="color:var(--fog); margin-top:10px;">Concept tags (AST, MiniLM, LLM check), then BKT per concept.</p></div>
-    <div style="border-top:2px solid var(--line); padding-top:22px;"><div class="paper" style="font-weight:600;">Show</div><p style="color:var(--fog); margin-top:10px;">FastAPI plus a WebGL fog map, replay, checks, the plugin and PR receipts.</p></div>
-  </div>
-  <p style="font-size:24px; color:var(--fog); margin-top:64px; max-width:1500px;">Explanations run on your Claude Code login, so there is no API key and no extra cost. Your code only goes to the LLM you already use.</p>
-  <div class="foot"><span class="mark">Fog of War</span><span>11</span></div>
-</section>
-
-<!-- 12. Impact -->
-<section class="slide">
-  <div class="kicker">Open source, MIT, installable today</div>
-  <h2 style="margin-top:18px;">Every developer using AI has this debt. Now you can see it, and pay it down.</h2>
-  <div class="mono" style="margin-top:56px; font-size:26px; line-height:1.9; border:1px solid var(--line); background:var(--ink2); padding:32px 40px; max-width:1300px;">
+<!-- 8. Close -->
+<section class="slide" style="justify-content:center;">
+  <div class="kicker">Open source, MIT, runs on your machine</div>
+  <h2 style="margin-top:18px; font-size:84px;">Try it on your own repo.</h2>
+  <div class="mono" style="margin-top:48px; background:var(--ink2); border:1px solid var(--line); padding:40px 48px; font-size:34px; line-height:1.85; max-width:1500px; color:var(--paper);">
     <div><span style="color:var(--dim);">$</span> pip install -e . &amp;&amp; fog init . &amp;&amp; fog trace . -- pytest -q</div>
     <div><span style="color:var(--dim);">$</span> fog open .</div>
-    <div><span style="color:var(--dim);">&gt;</span> /plugin marketplace add f20230198-art/FOG_OF_WAR</div>
+    <div><span style="color:var(--dim);">&gt;</span> /plugin marketplace add f20230198-art/hah26-7ds</div>
   </div>
-  <div style="margin-top:56px; font-size:26px; line-height:1.5; color:var(--fog); max-width:1500px;">
-    <span class="paper" style="font-weight:600;">Also built:</span> what-if replay (change a recorded value, run it again, watch the path change), an MCP server for Cursor, Codex and OpenCode, and your concepts as a constellation.
-    <div style="margin-top:18px;"><span class="paper" style="font-weight:600;">Next:</span> the user study and hand labels, and team maps that suggest who to ask.</div>
-  </div>
-  <div class="foot"><span class="mark">Fog of War</span><span>github.com/f20230198-art/FOG_OF_WAR</span></div>
+  <div class="kicker" style="margin-top:56px; font-size:34px;"><span class="paper">github.com/f20230198-art/hah26-7ds</span> &nbsp;·&nbsp; Team 7DS</div>
+  <div class="foot"><span class="mark">Fog of War</span><span>8</span></div>
 </section>
 
 </body>
