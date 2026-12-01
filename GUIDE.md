@@ -1,6 +1,6 @@
 # Fog of War, explained
 
-A plain-English tour of the whole project: what it is, what every feature does, how each part works underneath, and what to say about it. For the demo video and the pitch, see [pitch/DEMO.md](pitch/DEMO.md). For setup, see the [README](README.md).
+A plain-English tour of the whole project: what it is, what every feature does, how each part works underneath, and what to say about it. For setup, see the [README](README.md).
 
 ## The idea in one minute
 
@@ -173,5 +173,4 @@ FOG_OF_WAR_PRD.md  the original spec
 
 - Python projects only for now.
 - AI code is detected from git co-author trailers and bot accounts, so code pasted in from a chat window looks human-written.
-- The user study (does it help real people?) is not run yet: it needs participants.
 - The tagger's test labels came from Claude, not from humans.

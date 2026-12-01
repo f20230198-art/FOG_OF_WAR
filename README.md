@@ -2,7 +2,7 @@
 
 **See which parts of your codebase you actually understand.** Your repo becomes a map. Code you understand is lit. AI-written code you never understood is under fog. To clear it, you watch a replay of what it really did in a recorded run, then answer 2 to 4 questions about it (more for harder code) with exact answers. A learner model remembers what you know, so explanations skip it.
 
-HAH26 · **Track 04: Future of Work** · Team 7DS. How humans keep up with AI teammates. Plain-English tour of every feature: [GUIDE.md](GUIDE.md). Pitch deck: [pitch/fog-of-war.pdf](pitch/fog-of-war.pdf). Demo script: [pitch/DEMO.md](pitch/DEMO.md). Full spec: [FOG_OF_WAR_PRD.md](FOG_OF_WAR_PRD.md).
+HAH26 · **Track 04: Future of Work** · Team 7DS. How humans keep up with AI teammates. Plain-English tour of every feature: [GUIDE.md](GUIDE.md). Pitch deck: [pitch/fog-of-war.pdf](pitch/fog-of-war.pdf). Full spec: [FOG_OF_WAR_PRD.md](FOG_OF_WAR_PRD.md).
 
 ![Our own repo as a fog map: all of it is AI-written code nobody has cleared yet](docs/map.png)
 
