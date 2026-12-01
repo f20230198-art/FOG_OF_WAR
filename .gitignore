@@ -33,3 +33,6 @@ Thumbs.db
 
 # local screenshots for the deck
 screenshots/
+
+# demo video stays local (shown live in the presentation)
+pitch/demo.mp4

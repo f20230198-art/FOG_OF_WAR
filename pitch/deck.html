@@ -36,6 +36,7 @@
   .col h3 { margin-bottom: 12px; }
   .tag { display:inline-block; font-size: 20px; color: var(--dim); letter-spacing:.04em; margin-bottom: 10px; }
   /* On screen: every slide is scaled to fit the window (16:9, letterboxed), one slide per screen. Print/PDF is untouched. */
+  @media screen { .print-only { display: none; } }
   @media screen {
     html { background: var(--ink); scroll-snap-type: y mandatory; }
     body { background: var(--ink); display: flex; flex-direction: column; align-items: center; row-gap: var(--gap, 0px); padding: calc(var(--gap, 0px) / 2) 0; }
@@ -50,6 +51,15 @@
     r.setProperty('--gap', Math.max(0, innerHeight - 1080 * s) + 'px');
   }
   addEventListener('resize', fitSlides);
+  // Demo video: starts from the top when its slide comes into view, pauses when you move on. Click it to pause or resume.
+  addEventListener('DOMContentLoaded', () => {
+    const v = document.getElementById('demo');
+    if (!v) return;
+    new IntersectionObserver(([e]) => {
+      if (e.intersectionRatio > 0.6) { v.currentTime = 0; v.play(); } else { v.pause(); }
+    }, { threshold: [0, 0.6] }).observe(v);
+    v.addEventListener('click', () => v.paused ? v.play() : v.pause());
+  });
   addEventListener('DOMContentLoaded', fitSlides);
   addEventListener('keydown', e => {
     const slides = [...document.querySelectorAll('.slide')];
@@ -68,7 +78,7 @@
 <!-- 1. Cold open -->
 <section class="slide" style="justify-content:center;">
   <div class="kicker" style="font-size:30px;">Yesterday, at this hackathon</div>
-  <h1 style="margin-top:30px; font-size:124px; line-height:1.02; max-width:1650px;">We shipped <span class="amber">4,486</span> lines of code in 14 hours.</h1>
+  <h1 style="margin-top:30px; font-size:124px; line-height:1.02; max-width:1650px;">We shipped <span class="amber">5,215</span> lines of code in 14 hours.</h1>
   <p class="lede" style="margin-top:44px; font-size:44px; max-width:1500px;">AI wrote every one of them. We approved every one of them.</p>
 </section>
 
@@ -82,7 +92,7 @@
   </div>
   <div style="position:absolute; left:120px; bottom:100px; max-width:1600px;">
     <h1 style="font-size:120px; max-width:1600px;">Our own tool says: <span class="amber">none.</span></h1>
-    <p class="lede" style="margin-top:26px; font-size:36px; max-width:1600px;">This map is our repo. <span class="paper">367 of 367</span> functions are under fog. Comprehension debt: <span class="paper">100%</span>.</p>
+    <p class="lede" style="margin-top:26px; font-size:36px; max-width:1600px;">This map is our repo. <span class="paper">433 of 433</span> functions are under fog. Comprehension debt: <span class="paper">100%</span>.</p>
   </div>
 </section>
 
@@ -127,8 +137,8 @@
   <div class="kicker"><b>Demo</b>The working prototype, on our own repo</div>
   <h2 style="margin-top:14px; font-size:50px;">Watch AI code roll in as fog, then clear it.</h2>
   <div style="position:relative; margin-top:34px; align-self:center;">
-    <div class="shot" style="width:1424px; height:801px; background-image:url(img/check.png); background-size:100% 100%;"></div>
-    <div style="position:absolute; top:22px; left:22px; background:rgba(14,17,22,.88); border:1px solid var(--amber); color:var(--amber); font-size:20px; padding:8px 16px; letter-spacing:.04em;">2-minute demo video plays here</div>
+    <video id="demo" class="shot" src="demo.mp4" poster="img/check.png" muted playsinline preload="auto" style="display:block; width:1424px; height:801px; object-fit:cover; cursor:pointer;"></video>
+    <div class="print-only" style="position:absolute; top:22px; left:22px; background:rgba(14,17,22,.88); border:1px solid var(--amber); color:var(--amber); font-size:20px; padding:8px 16px; letter-spacing:.04em;">2-minute demo video (pitch/demo.mp4)</div>
   </div>
   <div class="foot"><span class="mark">Fog of War</span><span>5</span></div>
 </section>
