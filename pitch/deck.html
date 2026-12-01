@@ -28,7 +28,6 @@
   .amber { color: var(--amber); }
   .paper { color: var(--paper); }
   .shot { border: 1px solid var(--line); background-repeat: no-repeat; background-color: var(--ink2); }
-  .cap { font-size: 20px; color: var(--dim); margin-top: 14px; line-height: 1.4; }
   .rule { height: 1px; background: var(--line); }
   .num { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; word-spacing: 0; font-size: 112px; font-weight: 500; letter-spacing: -.02em; line-height: 1; }
   .src { font-size: 20px; color: var(--dim); line-height: 1.45; }
@@ -40,28 +39,49 @@
 </head>
 <body>
 
-<!-- 1. Title -->
+<!-- 1. Cold open -->
+<section class="slide" style="justify-content:center;">
+  <div class="kicker" style="font-size:30px;">Yesterday, at this hackathon</div>
+  <h1 style="margin-top:30px; font-size:124px; line-height:1.02; max-width:1650px;">We shipped <span class="amber">4,486</span> lines of code in 14 hours.</h1>
+  <p class="lede" style="margin-top:44px; font-size:44px; max-width:1500px;">AI wrote every one of them. We approved every one of them.</p>
+</section>
+
+<!-- 2. The reveal: our own repo -->
+<section class="slide" style="padding:0;">
+  <div class="shot" style="position:absolute; inset:0; border:0; background-image:url(img/map.png); background-size:cover; background-position:center 30%;"></div>
+  <div style="position:absolute; left:0; right:0; top:0; height:300px; background: linear-gradient(180deg, rgba(14,17,22,.96) 35%, rgba(14,17,22,0));"></div>
+  <div style="position:absolute; left:0; right:0; bottom:0; height:520px; background: linear-gradient(0deg, rgba(14,17,22,.98) 40%, rgba(14,17,22,0));"></div>
+  <div style="position:absolute; left:120px; top:90px;">
+    <h2 style="font-size:72px;">So how much of it do we understand?</h2>
+  </div>
+  <div style="position:absolute; left:120px; bottom:100px; max-width:1600px;">
+    <h1 style="font-size:120px; max-width:1600px;">Our own tool says: <span class="amber">none.</span></h1>
+    <p class="lede" style="margin-top:26px; font-size:36px; max-width:1600px;">This map is our repo. <span class="paper">367 of 367</span> functions are under fog. Comprehension debt: <span class="paper">100%</span>.</p>
+  </div>
+</section>
+
+<!-- 3. Title -->
 <section class="slide" style="justify-content: flex-end; padding-bottom: 150px;">
   <div class="shot" style="position:absolute; top:0; bottom:0; right:0; width:64%; border:0; background-image:url(img/map.png); background-size:auto 120%; background-position:30% 50%;"></div>
   <div style="position:absolute; top:0; bottom:0; right:0; width:64%; background: linear-gradient(90deg, rgba(14,17,22,1) 0%, rgba(14,17,22,.6) 24%, rgba(14,17,22,0) 50%);"></div>
   <div style="position:relative; max-width:900px;">
-    <div class="mark" style="font-size:30px; color:var(--paper);">Fog of War</div>
+    <div class="mark" style="font-size:44px; color:var(--paper);">Fog of War</div>
     <h1 style="margin-top:40px;">See which parts of your codebase you actually understand.</h1>
-    <p class="lede" style="margin-top:28px;">Code you understand is lit. AI-written code you never understood is under fog, until you clear it.</p>
+    <p class="lede" style="margin-top:28px;">Code you understand is lit. AI code you never understood is under fog, until you prove you get it.</p>
     <div class="kicker" style="margin-top:56px;">HAH26 · Track 04 · Future of Work</div>
     <div class="kicker" style="margin-top:10px;">Team 7DS: Srivathsa H Honyal (backend) · Nishvan Anbumani (frontend, pitch)</div>
   </div>
 </section>
 
-<!-- 2. Problem: who is affected and why it matters -->
+<!-- 4. Problem -->
 <section class="slide mid">
   <div class="kicker"><b>Problem</b>Who is affected, and why it matters</div>
-  <h2 style="margin-top:22px;">AI made us faster at writing code and slower at understanding it.</h2>
+  <h2 style="margin-top:22px;">It's not just us.</h2>
   <div style="display:grid; grid-template-columns: 1fr 1.45fr; gap:80px; margin-top:64px; align-items:start;">
     <div>
-      <div class="num amber">17%</div>
-      <p style="font-size:32px; line-height:1.4; margin-top:24px;">lower understanding when engineers learned new code with AI help.</p>
-      <p class="src" style="margin-top:14px;">Shen &amp; Tamkin, Anthropic randomized trial, 52 engineers, 2026.</p>
+      <div class="num amber" style="font-size:150px;">17%</div>
+      <p style="font-size:34px; line-height:1.4; margin-top:24px;">less understanding when engineers learned new code with AI.</p>
+      <p class="src" style="margin-top:14px;">Anthropic randomized trial, 52 engineers, 2026.</p>
     </div>
     <div>
       <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:36px;">
@@ -70,105 +90,89 @@
         <div class="col"><h3>New joiners</h3><p class="body">inherit code no human wrote.</p></div>
       </div>
       <div class="rule" style="margin:44px 0 34px;"></div>
-      <p style="font-size:32px; line-height:1.45;"><span class="paper" style="font-weight:600;">Comprehension debt:</span><span style="color:var(--fog);"> code that exists but nobody understands. It stays hidden until someone has to change it.</span></p>
+      <p style="font-size:34px; line-height:1.45;"><span class="paper" style="font-weight:600;">Comprehension debt:</span><span style="color:var(--fog);"> code that works, but nobody understands. It stays invisible until it breaks.</span></p>
     </div>
-  </div>
-  <div class="foot"><span class="mark">Fog of War</span><span>2</span></div>
-</section>
-
-<!-- 3. Problem, proof: our own repo -->
-<section class="slide" style="padding:0;">
-  <div class="shot" style="position:absolute; inset:0; border:0; background-image:url(img/map.png); background-size:cover; background-position:center 30%;"></div>
-  <div style="position:absolute; left:0; right:0; bottom:0; height:470px; background: linear-gradient(0deg, rgba(14,17,22,.98) 34%, rgba(14,17,22,0));"></div>
-  <div style="position:absolute; left:120px; bottom:100px; max-width:1500px;">
-    <div class="kicker"><b>Problem</b>It happened to us too</div>
-    <h2 style="margin-top:16px;">We built this with Claude Code. <span class="amber">367 of 367</span> functions are under fog.</h2>
-    <p class="lede" style="margin-top:18px; font-size:26px; max-width:1500px;">This is our own repo. Each hexagon is a function. Every line is AI-written and none of it is cleared yet.</p>
-  </div>
-</section>
-
-<!-- 4. Demo (placeholder: the 2-minute video replaces this screenshot) -->
-<section class="slide" style="padding-top:72px;">
-  <div style="display:flex; justify-content:space-between; align-items:baseline;">
-    <div>
-      <div class="kicker"><b>Demo</b>The working prototype, on our own repo</div>
-      <h2 style="margin-top:14px; font-size:50px;">Fog rolls in. A real recorded run clears it.</h2>
-    </div>
-  </div>
-  <div style="position:relative; margin-top:34px; align-self:center;">
-    <div class="shot" style="width:1424px; height:801px; background-image:url(img/check.png); background-size:100% 100%;"></div>
-    <div style="position:absolute; top:22px; left:22px; background:rgba(14,17,22,.88); border:1px solid var(--amber); color:var(--amber); font-size:20px; padding:8px 16px; letter-spacing:.04em;">2-minute demo video plays here</div>
   </div>
   <div class="foot"><span class="mark">Fog of War</span><span>4</span></div>
 </section>
 
-<!-- 5. AI / data: what it does -->
+<!-- 5. Demo (placeholder: the 2-minute video replaces this screenshot) -->
+<section class="slide" style="padding-top:72px;">
+  <div class="kicker"><b>Demo</b>The working prototype, on our own repo</div>
+  <h2 style="margin-top:14px; font-size:50px;">Watch AI code roll in as fog, then clear it.</h2>
+  <div style="position:relative; margin-top:34px; align-self:center;">
+    <div class="shot" style="width:1424px; height:801px; background-image:url(img/check.png); background-size:100% 100%;"></div>
+    <div style="position:absolute; top:22px; left:22px; background:rgba(14,17,22,.88); border:1px solid var(--amber); color:var(--amber); font-size:20px; padding:8px 16px; letter-spacing:.04em;">2-minute demo video plays here</div>
+  </div>
+  <div class="foot"><span class="mark">Fog of War</span><span>5</span></div>
+</section>
+
+<!-- 6. AI / data: what it does -->
 <section class="slide mid">
   <div class="kicker"><b>AI / data</b>What the component does</div>
-  <h2 style="margin-top:18px;">Grounded in a real run, not a model's guess.</h2>
+  <h2 style="margin-top:18px;">The fog only lifts when you prove you get it.</h2>
   <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:34px; margin-top:56px;">
     <div class="col on">
       <span class="tag mono">01 · DETECT</span>
       <h3>Who wrote it</h3>
-      <p class="body">Git history and AI co-author tags mark every AI-written line.</p>
+      <p class="body">Git history marks every line an AI wrote.</p>
     </div>
     <div class="col on">
       <span class="tag mono">02 · CLASSIFY</span>
       <h3>What it uses</h3>
-      <p class="body">A tagger finds which of 60 concepts each function uses.</p>
+      <p class="body">A tagger finds the concepts in each function.</p>
     </div>
     <div class="col on">
       <span class="tag mono">03 · PREDICT</span>
       <h3>What you know</h3>
-      <p class="body">A learner model scores how well you know each concept.</p>
+      <p class="body">A learner model tracks what you know.</p>
     </div>
     <div class="col on">
       <span class="tag mono">04 · CHECK</span>
       <h3>Did you get it</h3>
-      <p class="body">Questions come from a recorded run of your tests, so grading is exact.</p>
+      <p class="body">Questions come from a real run of your code.</p>
     </div>
   </div>
-  <div class="rule" style="margin:54px 0 30px;"></div>
-  <p class="body" style="font-size:30px;">Then your profile goes into <span class="mono paper">CLAUDE.md</span>, so Claude Code explains what you don't know yet.</p>
-  <div class="foot"><span class="mark">Fog of War</span><span>5</span></div>
+  <div class="rule" style="margin:58px 0 34px;"></div>
+  <p style="font-size:40px; line-height:1.35; font-weight:600;">No AI grades you. <span style="color:var(--fog); font-weight:400;">The answer is what your code really did.</span></p>
+  <div class="foot"><span class="mark">Fog of War</span><span>6</span></div>
 </section>
 
-<!-- 6. AI / data: how we tested it -->
+<!-- 7. AI / data: how we tested it -->
 <section class="slide mid">
   <div class="kicker"><b>AI / data</b>How we tested it</div>
-  <h2 style="margin-top:18px;">Each model tested on real data.</h2>
+  <h2 style="margin-top:18px;">Every model, tested on real data.</h2>
   <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:64px; margin-top:72px;">
     <div>
       <div style="font-size:30px; font-weight:600;">Learner model</div>
       <div class="num amber" style="margin-top:22px;">0.82</div>
-      <p style="font-size:29px; line-height:1.4; margin-top:24px;">accuracy score (AUC) at predicting your next answer. A simple average gets 0.77.</p>
+      <p style="font-size:30px; line-height:1.4; margin-top:24px;">accuracy (AUC) predicting your next answer. A simple average gets 0.77.</p>
       <p class="src" style="margin-top:12px;">711 real students, ASSISTments dataset.</p>
     </div>
     <div>
       <div style="font-size:30px; font-weight:600;">Explainer</div>
       <div class="num amber" style="margin-top:22px;">100%</div>
-      <p style="font-size:29px; line-height:1.4; margin-top:24px;">of facts shown to you are checked against the real code first. 342 checked, no wrong one got through.</p>
-      <p class="src" style="margin-top:12px;">12 functions, Claude Opus 5.5.</p>
+      <p style="font-size:30px; line-height:1.4; margin-top:24px;">of facts it shows you are checked against the real code first.</p>
+      <p class="src" style="margin-top:12px;">342 facts checked, 12 functions.</p>
     </div>
     <div>
       <div style="font-size:30px; font-weight:600;">Concept tagger</div>
       <div class="num amber" style="margin-top:22px;">94%</div>
-      <p style="font-size:29px; line-height:1.4; margin-top:24px;">of its tags are correct, and it finds 85% of concepts: 10 points more than code rules alone.</p>
-      <p class="src" style="margin-top:12px;">99 functions AI agents wrote in real PRs (AIDev).</p>
+      <p style="font-size:30px; line-height:1.4; margin-top:24px;">of its tags are correct, on code AI agents wrote in real pull requests.</p>
+      <p class="src" style="margin-top:12px;">99 functions, AIDev dataset.</p>
     </div>
   </div>
-  <p class="src" style="margin-top:72px; font-size:24px;">Next to test: a study with 6 to 10 developers.</p>
-  <div class="foot"><span class="mark">Fog of War</span><span>6</span></div>
+  <div class="foot"><span class="mark">Fog of War</span><span>7</span></div>
 </section>
 
-<!-- 7. Impact: who benefits, what next -->
+<!-- 8. Impact -->
 <section class="slide mid">
   <div class="kicker"><b>Impact</b>Who benefits, and what we build next</div>
-  <h2 style="margin-top:18px;">Every developer using AI has this debt. Now you can see it, and pay it down.</h2>
-  <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:40px; margin-top:56px;">
+  <h2 style="margin-top:18px; font-size:64px;">Code review asks: <span style="color:var(--fog);">does it work?</span><br>We ask: <span class="amber">does anyone understand it?</span></h2>
+  <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:40px; margin-top:64px;">
     <div class="col on">
       <h3>You</h3>
-      <p class="body">See what you never understood. Clear a tile in about two minutes.</p>
+      <p class="body">See what you never understood. Clear it in two minutes.</p>
     </div>
     <div class="col on">
       <h3>Your team</h3>
@@ -176,27 +180,26 @@
     </div>
     <div class="col on">
       <h3>Your AI</h3>
-      <p class="body">Claude Code, Cursor and Codex explain things at your level.</p>
+      <p class="body">Claude Code and Cursor explain at your level.</p>
     </div>
   </div>
-  <div style="margin-top:72px; display:grid; grid-template-columns: 160px 1fr; row-gap:18px; font-size:30px; line-height:1.45;">
+  <div style="margin-top:72px; display:grid; grid-template-columns: 160px 1fr; font-size:30px; line-height:1.45;">
     <div class="paper" style="font-weight:600;">Next</div>
-    <div style="color:var(--fog);">User study · more languages than Python · team maps that show who to ask.</div>
+    <div style="color:var(--fog);">More languages · team maps that show who to ask.</div>
   </div>
-  <div class="foot"><span class="mark">Fog of War</span><span>7</span></div>
+  <div class="foot"><span class="mark">Fog of War</span><span>8</span></div>
 </section>
 
-<!-- 8. Close -->
+<!-- 9. Close -->
 <section class="slide" style="justify-content:center;">
   <div class="kicker">Open source, MIT, runs on your machine</div>
-  <h2 style="margin-top:18px; font-size:84px;">Try it on your own repo.</h2>
+  <h2 style="margin-top:18px; font-size:84px;">How much fog is in your repo?</h2>
   <div class="mono" style="margin-top:48px; background:var(--ink2); border:1px solid var(--line); padding:40px 48px; font-size:34px; line-height:1.85; max-width:1500px; color:var(--paper);">
     <div><span style="color:var(--dim);">$</span> pip install -e . &amp;&amp; fog init . &amp;&amp; fog trace . -- pytest -q</div>
     <div><span style="color:var(--dim);">$</span> fog open .</div>
-    <div><span style="color:var(--dim);">&gt;</span> /plugin marketplace add f20230198-art/hah26-7ds</div>
   </div>
   <div class="kicker" style="margin-top:56px; font-size:34px;"><span class="paper">github.com/f20230198-art/hah26-7ds</span> &nbsp;·&nbsp; Team 7DS</div>
-  <div class="foot"><span class="mark">Fog of War</span><span>8</span></div>
+  <div class="foot"><span class="mark">Fog of War</span><span>9</span></div>
 </section>
 
 </body>

@@ -1,6 +1,6 @@
 # Demo: the 2-minute video and the 5-minute pitch
 
-The pitch plays a 2-minute demo video at slide 4. This file covers how to record that video (part A), the pitch itself (part B), and the questions judges are likely to ask (part C). Commands are for PowerShell on Windows, run from the repo root. For what each feature is and how it works, read [GUIDE.md](../GUIDE.md).
+The pitch plays a 2-minute demo video at slide 5. This file covers how to record that video (part A), the pitch itself (part B), and the questions judges are likely to ask (part C). Commands are for PowerShell on Windows, run from the repo root. For what each feature is and how it works, read [GUIDE.md](../GUIDE.md).
 
 ## A. Record the 2-minute video
 
@@ -38,14 +38,17 @@ If Claude is slow at 0:12, run `python pitch/demo_rollin.py` in a second termina
 
 | Time | Slide | Say |
 |---|---|---|
-| 0:00 | 2: hook | "Hands up if you've shipped code from Claude or Cursor that you couldn't explain line by line." |
-| 0:20 | 3: problem | "Anthropic's own trial: 17% lower comprehension with AI, and no real speed gain. That gap is comprehension debt, and nothing shows you how deep it is." |
-| 0:50 | 4: demo | Play the video (2:00). |
-| 2:50 | 9: receipt | "And every pull request gets a receipt: who actually understood the AI code, and who rubber-stamped it." |
-| 3:10 | 10: the AI, tested | "It's not a chatbot. The learner model predicts the next answer with AUC 0.82 on 711 held-out students. The explainer shipped zero unverified claims out of 342 citations. The tagger has 0.94 precision on code coding agents wrote." |
-| 4:00 | 12: impact | "It's open source, it works with Claude Code, and over MCP with Cursor and Codex. Install it tonight." |
+| 0:00 | 1: cold open | (Pause before speaking.) "Yesterday, at this hackathon, the two of us shipped 4,486 lines of code in 14 hours. AI wrote every one of them. We approved every one of them." |
+| 0:15 | 2: the reveal | "So we asked: how much of it do we actually understand? We pointed our own tool at our own repo." (Beat.) "Its answer: none. Every function is under fog." |
+| 0:30 | 3: title | "This is Fog of War. It shows you which parts of your codebase you actually understand. Code you get is lit. AI code you never understood is under fog." |
+| 0:45 | 4: problem | "And it's not just us. In Anthropic's own trial, engineers who learned with AI understood 17% less. Developers ship it, reviewers approve it, new joiners inherit it. That's comprehension debt: code that works, but nobody understands, and it stays invisible until it breaks." |
+| 1:10 | 5: demo | Play the video (2:00). |
+| 3:10 | 6: what the AI does | "Under the hood: git history tells us which lines an AI wrote. A tagger finds the concepts in each function. A learner model tracks what you know. And the questions come from a real recorded run of your code, so no AI grades you. The answer is what your code really did." |
+| 3:40 | 7: tested | "Every model is tested on real data. The learner model predicts your next answer at 0.82 AUC on 711 real students. Every fact the explainer shows is checked against the code first: 342 checked. And the tagger is right 94% of the time on code AI agents wrote in real pull requests." |
+| 4:15 | 8: impact | "Code review asks: does it work? We ask: does anyone understand it? You see your own blind spots, your team sees who really understood each PR, and your AI explains at your level." |
+| 4:40 | 9: close | "It's open source and runs on your machine. So: how much fog is in your repo? Thank you." |
 
-Slides 5 to 9 tell the same story as still images. Skip them when the video plays, and use them if it does not.
+If the video will not play, show the screenshot on slide 5 and do the demo live with `fog open .`.
 
 ## C. Likely questions
 
